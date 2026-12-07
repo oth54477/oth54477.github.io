@@ -1,1518 +1,1120 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="측정으로 검증하는 프론트엔드 엔지니어 오태훈의 포트폴리오">
-<title>오태훈 포트폴리오</title>
+<title>오태훈 — Frontend Engineer</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<!-- 인쇄(A4) 서체: 화면에서는 쓰이지 않아 글꼴 파일을 받지 않는다 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
+  @media screen {
   :root {
-    --bg: #0e1116;
-    --surface: #151a21;
-    --line: #242c37;
-    --text: #e9edf2;
-    --muted: #97a1ad;
-    --faint: #7c8593;
-    --accent: #f0a742;
-    --accent-dim: rgba(240, 167, 66, 0.14);
-    --mono: "Space Grotesk", ui-monospace, "SF Mono", monospace;
-    --body: "Noto Sans KR", "Inter", -apple-system, "Apple SD Gothic Neo", sans-serif;
+    --bg: #ffffff;
+    --bg-2: #f5f5f7;
+    --ink: #1d1d1f;
+    --ink-2: #6e6e73;
+    --ink-3: #86868b;
+    --line: rgba(0, 0, 0, 0.08);
+    --blue: #0071e3;
+    --blue-ink: #0066cc;
+    --radius-l: 28px;
+    --radius-m: 18px;
+    /* 임계 감쇠(damping 1.0) 스프링을 linear()로 근사 — 오버슈트 없음 */
+    --spring: linear(0, 0.055, 0.173, 0.31, 0.442, 0.559, 0.657, 0.737, 0.801, 0.85, 0.888, 0.917, 0.939, 0.955, 0.967, 0.976, 0.983, 0.987, 0.991, 0.993, 1);
+    /* 모션 토큰 (emil): 등장·피드백은 강한 ease-out, 자리에서 커지는 패널은 drawer 곡선. ease-in 은 쓰지 않는다. */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --press: 160ms;        /* 누름 피드백 */
+    --open: 280ms;         /* 패널 열기 — 사용자가 읽을 준비를 하는 쪽 */
+    --close: 200ms;        /* 패널 닫기 — 시스템이 응답하는 쪽, 열기보다 빠르게 */
+    --ring: 0 0 0 4px rgba(0, 113, 227, .32);
+    --shadow-1: 0 1px 2px rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.04);
+    --shadow-2: 0 2px 4px rgba(0,0,0,.03), 0 12px 32px rgba(0,0,0,.07), 0 40px 80px -24px rgba(0,0,0,.10);
+    --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", sans-serif;
   }
   * { box-sizing: border-box; }
-  :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-    border-radius: 2px;
-  }
-  html { scroll-behavior: smooth; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 72px; }
   body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--body);
-    font-size: 16px;
-    line-height: 1.75;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 1.0625rem/1.6 var(--font);
+    letter-spacing: -0.005em;
+    word-break: keep-all; overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
-    word-break: keep-all;
-    overflow-wrap: break-word;
+    font-optical-sizing: auto;
   }
-  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(240,167,66,.35); }
-  a:hover { border-bottom-color: var(--accent); }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
-  /* 히어로 앰비언트: 단색 배경이 밋밋한 문제를 푼다. 포인터를 따라간다.
-     --mx/--my는 rAF로 갱신되며, 스크립트가 없으면 기본값(24%/14%)에 머문다 */
-  body {
-    --mx: 24%;
-    --my: 14%;
-  }
-  body::before {
-    content: ""; position: absolute; z-index: 0; pointer-events: none;
-    top: 0; left: 0; right: 0; height: 820px;
-    background: radial-gradient(ellipse 920px 540px at var(--mx) var(--my),
-      rgba(240, 167, 66, 0.085),
-      rgba(240, 167, 66, 0.028) 46%,
-      transparent 72%);
-  }
-  /* Host <-> Remote 런타임 연결 구조를 3D로 그린 배경.
-     장식이 아니라 이 페이지가 다루는 주제 자체다 */
-  #federation-field {
-    position: absolute; top: 0; bottom: 0; z-index: 0;
-    pointer-events: none;
-    left: 0; width: 100%; height: 100%;
-    --field-mask: radial-gradient(ellipse 98% 42% at 50% 86%,
-      #000 0%, #000 56%, rgba(0,0,0,.6) 82%, transparent 100%);
-    -webkit-mask-image: var(--field-mask);
-    mask-image: var(--field-mask);
-  }
-  @media (max-width: 980px) {
-    /* 필드가 텍스트 뒤를 지나던 시절의 0.3은 과보정이다.
-       이제 텍스트 아래 띠에만 그리므로 이만큼 물러날 이유가 없다 */
-    #federation-field { opacity: 0.62; }
-  }
-  @media (max-width: 640px) {
-    /* 좁은 화면에서는 텍스트 아래 띠가 아예 남지 않아 필드가 본문을 가로지른다.
-       라벨도 생략되는 폭이라 의미 전달이 0이다. 그리면 손해라 끈다 */
-    #federation-field { display: none; }
-  }
-  header { position: relative; }
-  header > *:not(#federation-field) { position: relative; z-index: 1; }
-  @media (prefers-reduced-motion: reduce) {
-    #federation-field { opacity: 0.55; }
-  }
-  .col { max-width: 680px; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
 
-  /* ---------- hero ---------- */
-  header {
-    padding: 88px 0 120px; border-bottom: 1px solid var(--line);
-    min-height: 78vh;
-    display: flex; flex-direction: column;
+  /* ── 내비게이션: 반투명 재질, 스크롤 시에만 가장자리 ── */
+  .nav {
+    position: fixed; inset: 0 0 auto 0; z-index: 50; height: 52px;
+    background: rgba(255,255,255,.72);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    transition: box-shadow .3s ease;
   }
-  .hero-sub { margin-bottom: auto; }
-  .print-id { display: none; }  /* 인쇄 전용 */
-  .hero-top {
-    display: flex; justify-content: space-between; align-items: baseline;
-    gap: 48px; margin-bottom: 30px;
+  .nav.edge { box-shadow: 0 1px 0 var(--line); }
+  .nav .wrap { height: 100%; display: flex; align-items: center; gap: 28px; max-width: 1080px; }
+  .nav .brand { font-weight: 650; font-size: 1.0625rem; letter-spacing: -0.01em; margin-right: auto; }
+  .nav .brand small { font-weight: 450; color: var(--ink-2); font-size: .8125rem; margin-left: 8px; letter-spacing: .005em; }
+  .nav .links { display: flex; gap: 24px; font-size: .8125rem; color: var(--ink-2); letter-spacing: .01em; }
+  .nav .links a { transition: color 150ms ease; border-radius: 6px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 980px; font-weight: 550; white-space: nowrap;
+    transition: transform var(--press) var(--ease-out), background-color 200ms ease, box-shadow 150ms ease;
+    -webkit-tap-highlight-color: transparent;
   }
-  .hero-metrics {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 34px; width: 430px; flex: none;
+  .pill:active { transform: scale(.97); }
+  .pill.sm { font-size: .75rem; padding: 5px 12px; background: var(--blue); color: #fff; letter-spacing: .01em; }
+  .pill.lg { font-size: 1.0625rem; padding: 13px 24px; background: var(--blue); color: #fff; }
+  .textlink { color: var(--blue-ink); font-size: 1.0625rem; display: inline-flex; align-items: center; gap: 2px; border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+  .textlink { text-decoration: underline 1px transparent; text-underline-offset: 3px; transition: text-decoration-color 150ms ease, opacity 150ms ease; }
+  .textlink:active { opacity: .6; }
+  .chev { display: inline-block; transform: translateY(-.02em); transition: transform 200ms var(--ease-out); }
+  /* 호버는 정밀 포인터에만 — 터치에서 탭 후 호버가 남는 오탐을 막는다 */
+  @media (hover: hover) and (pointer: fine) {
+    .nav .links a:hover { color: var(--ink); }
+    .pill:hover { background: #0077ed; }
+    .textlink:hover { text-decoration-color: currentColor; }
+    .textlink:hover .chev { transform: translate(2px, -.02em); }
   }
-  .hero-metrics .metric.wide { grid-column: 1 / -1; }
-  .hero-metrics .metric .num { font-size: clamp(21px, 2.1vw, 27px); }
-  .hero-metrics .metric .label { font-size: 12px; margin-top: 5px; }
-  @media (max-width: 980px) {
-    .hero-top { flex-direction: column; gap: 30px; }
-    .hero-metrics { width: 100%; }
-  }
-  @media (max-width: 560px) {
-    .hero-metrics { gap: 16px 20px; }
-    .hero-metrics .metric .num { font-size: 21px; }
-    .hero-metrics .metric .label { font-size: 11.5px; line-height: 1.5; }
-  }
-  .eyebrow {
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--faint);
-    margin: 0 0 20px;
-  }
-  h1 {
-    font-size: clamp(34px, 6.6vw, 78px);
-    line-height: 1.16;
-    letter-spacing: -0.03em;
-    margin: 0 0 24px;
-    /* 위계는 크기가 만든다. 굵기로 소리치지 않는다 */
-    font-weight: 400;
+  /* 키보드 포커스만 링을 보인다 */
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .pill:focus-visible { outline: none; box-shadow: var(--ring); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* ── 첫 화면 ── */
+  .hero { padding: 148px 0 104px; text-align: center; }
+  .eyebrow { font-size: 1.0625rem; font-weight: 600; color: var(--ink-2); letter-spacing: -0.005em; margin: 0 0 18px; }
+  .headline {
+    margin: 0 auto; max-width: 1080px; padding: 0 24px;
+    font-weight: 700; letter-spacing: -0.035em; line-height: 1.08;
     text-wrap: balance;
   }
-  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-    h1 {
-      background: linear-gradient(180deg, #e9edf2 0%, #c3cad4 88%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
+  .headline[data-q="1"], .headline[data-q="2"] { font-size: clamp(2.125rem, 5.6vw, 4.5rem); }
+  .headline[data-q="3"], .headline[data-q="4"] { font-size: clamp(2.375rem, 6.6vw, 5.25rem); }
+  .lede {
+    max-width: 640px; margin: 28px auto 0; padding: 0 24px;
+    font-size: clamp(1.125rem, 1.9vw, 1.3125rem); line-height: 1.5; color: var(--ink-2);
+    letter-spacing: -0.012em; font-weight: 450;
   }
-  h1 .amber {
-    color: var(--accent);
-    transition: color .7s cubic-bezier(0.16, 1, 0.3, 1);
+  .cta { margin-top: 40px; display: flex; gap: 28px; justify-content: center; align-items: center; flex-wrap: wrap; }
+  .stackline { margin: 56px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 24px; max-width: 720px; }
+  .stackline span {
+    font-size: .8125rem; color: var(--ink-2); letter-spacing: .01em;
+    padding: 6px 12px; border-radius: 980px; background: var(--bg-2);
   }
-  /* 진입 시 본문색에서 앰버로 차오른다 — 이 페이지의 논지에 시선을 꽂는 지점 */
-  h1.amber-pending .amber { color: var(--text); }
-  .hero-sub { color: var(--muted); max-width: 66ch; margin: 0; font-size: 17px; }
 
-  /* ---------- metrics ---------- */
-  .metrics { padding: 64px 0; border-bottom: 1px solid var(--line); }
-  .metrics-grid {
-    display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    gap: 18px 64px;
-    align-items: start;
+  /* ── 지표 장(章): 한 장에 숫자 하나, 떠 있는 카드 ── */
+  .chapters { background: var(--bg-2); padding: 112px 0 120px; }
+  .section-head { text-align: center; margin-bottom: 56px; }
+  .section-head h2 {
+    margin: 0; font-size: clamp(2rem, 4.4vw, 3.5rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1;
   }
-  .metric.lead { grid-row: span 3; align-self: start; padding-top: 20px; }
-  .metrics-grid .metric:not(.lead) { padding-top: 18px; border-top: 1px solid var(--line); }
-  .metric.lead .num { font-size: clamp(38px, 5vw, 60px); }
-  .metric.lead .label { font-size: 14px; color: var(--muted); max-width: 22ch; }
-  @media (max-width: 860px) {
-    .metrics-grid { grid-template-columns: 1fr; gap: 22px; }
-    .metric.lead { grid-row: auto; }
+  .section-head p { margin: 14px auto 0; max-width: 560px; color: var(--ink-2); font-size: 1.1875rem; letter-spacing: -0.012em; }
+  .stack { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  .chapter {
+    min-height: 560px;
+    margin-bottom: 32px;
+    background: var(--bg); border-radius: var(--radius-l);
+    box-shadow: var(--shadow-2);
+    display: grid; align-content: center; justify-items: center; text-align: center;
+    padding: 64px 40px;
   }
-  .metric .num {
-    font-family: var(--mono);
-    font-size: clamp(25px, 3.6vw, 32px);
-    font-weight: 700;
+  .chapter:last-child { margin-bottom: 0; }
+  .chapter .idx { font-size: .8125rem; letter-spacing: .06em; color: var(--ink-3); font-weight: 550; font-variant-numeric: tabular-nums; }
+  .chapter .topic { margin: 10px 0 0; font-size: 1.3125rem; font-weight: 600; letter-spacing: -0.015em; }
+  .figure {
+    margin: 24px 0 0; font-weight: 700; line-height: 1; letter-spacing: -0.045em;
+    font-size: clamp(3.5rem, 13vw, 10rem);
     font-variant-numeric: tabular-nums;
-    color: var(--text);
-    line-height: 1.1;
-    white-space: nowrap;
+    display: flex; align-items: baseline; gap: .12em; flex-wrap: wrap; justify-content: center;
   }
-  .metric .num .unit { font-size: 0.55em; color: var(--muted); font-weight: 500; margin-left: 2px; }
-  .metric .num .arrow { color: var(--faint); font-weight: 500; }
-  .metric .label { font-size: 13px; color: var(--faint); margin-top: 8px; }
+  .figure .from { color: #8e8e93; }
+  .figure .arrow { color: #c7c7cc; font-weight: 300; font-size: .62em; transform: translateY(-.12em); letter-spacing: 0; }
+  .figure .unit { font-size: .34em; font-weight: 650; letter-spacing: -0.02em; margin-left: .05em; }
+  .figure .from .unit { color: #8e8e93; }
+  .figure.mono { font-size: clamp(3.25rem, 11vw, 8.5rem); }
+  .chapter .note { margin: 28px 0 0; font-size: 1.1875rem; color: var(--ink-2); letter-spacing: -0.012em; line-height: 1.5; }
+  .chapter .note b { color: var(--ink); font-weight: 600; }
+  .chapter .textlink { margin-top: 22px; font-size: 1rem; }
 
-  /* ---------- cases ---------- */
-  section.case {
-    padding: 88px 0; border-bottom: 1px solid var(--line);
-    display: grid; grid-template-columns: 232px 1fr; gap: 56px;
+  /* ── 사례 ── */
+  .cases { padding: 128px 0 120px; }
+  .cases .section-head { text-align: left; margin-bottom: 40px; }
+  .cases .section-head p { margin-left: 0; }
+  .group {
+    background: var(--bg); border-radius: var(--radius-l);
+    box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
+    overflow: clip;
   }
-  .case-aside { position: sticky; top: 40px; align-self: start; }
-  .case-main { min-width: 0; }
-  .case-stat { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
-  .case-stat-num {
-    display: block; font-family: var(--mono); font-weight: 700;
-    font-size: 26px; line-height: 1.15; color: var(--accent);
-    font-variant-numeric: tabular-nums;
+  .item + .item > .row { border-top: 1px solid var(--line); }
+  .row {
+    display: grid; grid-template-columns: 52px 1fr auto; gap: 16px; align-items: center;
+    padding: 22px 28px; transition: background-color 150ms ease;
+    width: 100%; margin: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit;
+    text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
-  .case-stat-lbl { display: block; font-size: 12.5px; color: var(--faint); margin-top: 6px; }
-  section.case.wide { grid-template-columns: 1fr; gap: 20px; }
-  section.case.wide .case-aside {
-    position: static;
-    display: flex; align-items: baseline; gap: 18px;
-    padding-bottom: 4px;
+  .row:active { background: rgba(0,0,0,.04); }
+  .row:focus-visible { outline-offset: -3px; border-radius: 12px; }
+  @media (hover: hover) and (pointer: fine) { .row:hover { background: rgba(0,0,0,.018); } }
+  .row .n { font-size: .9375rem; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .row .t { min-width: 0; }
+  .row .t em { display: block; font-style: normal; font-size: .8125rem; color: var(--ink-2); letter-spacing: .01em; margin-bottom: 2px; }
+  .row .t strong { display: block; font-weight: 600; font-size: 1.125rem; letter-spacing: -0.015em; line-height: 1.4; }
+  .row .plus {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--bg-2);
+    display: grid; place-items: center; color: var(--ink-2);
+    transition: transform 240ms var(--ease-out), background-color 200ms ease, color 200ms ease;
   }
-  @media (max-width: 860px) {
-    section.case { grid-template-columns: 1fr; gap: 20px; padding: 64px 0; }
-    .case-aside { position: static; }
-  }
-  .case-eyebrow {
-    font-family: var(--mono); font-size: 12.5px; line-height: 1.6;
-    letter-spacing: 0.14em; text-transform: uppercase;
-    color: var(--faint); margin: 0;
-  }
-  h2 {
-    font-size: clamp(26px, 3.4vw, 42px);
-    line-height: 1.25; letter-spacing: -0.022em;
-    /* h1과 같은 원리. 위계는 크기가 만든다 */
-    margin: 0 0 12px; font-weight: 400; text-wrap: balance;
-  }
-  .case-thesis { color: var(--muted); font-size: 15px; margin: 0 0 28px; max-width: 60ch; }
-  dl { margin: 0; display: grid; grid-template-columns: 72px 1fr; gap: 14px 20px; }
-  dt {
-    font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em;
-    text-transform: uppercase; color: var(--faint); padding-top: 5px;
-  }
-  dd { margin: 0; font-size: 15px; color: var(--text); }
-  dd .m { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-  dd .q { color: var(--muted); }
-  .case-links {
-    margin-top: 24px; display: flex; flex-wrap: wrap; gap: 10px;
-  }
-  /* ---------- public artifacts (히어로 직하 근거 링크 섹션) ---------- */
-  /* 다른 케이스와 같은 2단 그리드·제목 패턴을 쓰되, 본문이 칩 한 줄뿐이라
-     88px 리듬을 그대로 쓰면 빈 공간만 남는다. 상하 여백만 줄인다 */
-  section.case.artifacts { padding: 64px 0; }
-  section.case.artifacts .case-aside { position: static; }
-  .case-links a, .tags span {
-    font-family: var(--mono); font-size: 12.5px;
-    border: 1px solid var(--line); border-radius: 3px; border-bottom-color: var(--line);
-    padding: 6px 12px; color: var(--muted); background: var(--surface);
-  }
-  dd.tags { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 1px; }
-  dd.tags span { line-height: 1.5; }
-  .cv-role { color: var(--text); font-weight: 600; }
-  .cv-meta { color: var(--faint); font-family: var(--mono); font-size: 13px; }
-  .cv-note { display: block; color: var(--muted); font-size: 14px; margin-top: 4px; }
-  .cv-item + .cv-item, .cv-note + .cv-item { margin-top: 16px; }
-  .case-links a:hover { color: var(--accent); border-color: var(--accent); }
+  .row:active .plus { transform: scale(.92); transition-duration: var(--press); }
+  .row[aria-expanded="true"] .plus { transform: rotate(45deg); background: var(--ink); color: #fff; }
+  .row[aria-expanded="true"]:active .plus { transform: rotate(45deg) scale(.92); }
 
-  /* ---------- footer ---------- */
-  footer {
-    padding: 80px 0 104px;
-    display: grid; grid-template-columns: 232px 1fr; gap: 56px;
+  /* 펼침: grid-template-rows 0fr↔1fr 로 실제 높이를 전환한다(내용 높이를 재지 않음, 전환 중 재클릭하면 그 자리에서 되돌아감).
+     열기 280ms drawer 곡선 / 닫기 200ms ease-out — 닫기가 더 빠르다. 닫힌 패널은 visibility:hidden 으로 탭 순서·보조기기에서 빠진다. */
+  .panel {
+    display: grid; grid-template-rows: 0fr; visibility: hidden;
+    transition: grid-template-rows var(--close) var(--ease-out), visibility 0s linear var(--close);
   }
-  footer h2 { margin-bottom: 22px; }
-  .footer-label {
-    font-family: var(--mono); font-size: 12.5px; line-height: 1.6;
-    letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint);
+  .panel > .panel-in { overflow: hidden; min-height: 0; }
+  .panel > .panel-in > * { opacity: 0; transform: translateY(-6px); transition: opacity 120ms ease, transform var(--close) var(--ease-out); }
+  .item[data-open] > .panel {
+    grid-template-rows: 1fr; visibility: visible;
+    transition: grid-template-rows var(--open) var(--ease-drawer), visibility 0s;
   }
-  @media (max-width: 860px) {
-    footer { grid-template-columns: 1fr; gap: 18px; padding: 64px 0 80px; }
-  }
-  .contact { font-family: var(--mono); font-size: 14.5px; display: grid; gap: 8px; }
-  .contact span { color: var(--faint); display: inline-block; width: 76px; }
-  .contact a {
-    display: inline-block; padding: 3px 0;
-    border-bottom: none;
-    text-decoration: underline;
-    text-decoration-color: rgba(240, 167, 66, .38);
-    text-underline-offset: 4px;
-  }
-  .contact a:hover { text-decoration-color: var(--accent); }
+  .item[data-open] > .panel > .panel-in > * { opacity: 1; transform: none; transition: opacity 240ms ease 40ms, transform var(--open) var(--ease-out); }
+  /* 키보드로 연 경우·해시 이동: 애니메이션 없이 즉시 (반복 조작은 움직이지 않는다) */
+  .item.instant > .panel, .item.instant > .panel > .panel-in > *, .item.instant .plus { transition: none !important; }
+  .brief { margin: 0; padding: 0 28px 24px 96px; color: var(--ink-2); font-size: 1rem; line-height: 1.6; }
 
-  /* ---------- deep-dive (계층화) ---------- */
-  details.deep {
-    margin-top: 28px; border-top: 1px dashed var(--line);
-    position: relative; isolation: isolate;
+  /* 지표 롤링: 자리별 숫자 띠를 transform 으로만 굴린다(레이아웃 변화 없음). 폭은 최종값 글자가 잡는다. */
+  .odo { display: inline-flex; }
+  .odo .col { position: relative; display: inline-block; }
+  .odo .ghost { visibility: hidden; }
+  /* 창은 정확히 1em(숫자 글리프는 0.14~0.86em 안), 위아래 10%를 마스크로 흐려 이웃 숫자가 칼같이 잘려 보이지 않게 */
+  .odo .clip {
+    position: absolute; left: 0; right: 0; top: 0; height: 1em; overflow: hidden;
+    -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent);
   }
-  /* 스크롤이 이 지점에 닿으면 텍스트 주변 공기가 앰버로 밝아진다.
-     발광 테두리가 아니라 요소 뒤 주변광 — accent(#f0a742) 유래 */
-  details.deep summary::after {
-    content: ""; position: absolute; z-index: -1; pointer-events: none;
-    inset: -22px auto -22px -46px;
-    width: 356px;
-    background: radial-gradient(ellipse farthest-side at 50% 50%,
-      rgba(240, 167, 66, 0.20),
-      rgba(240, 167, 66, 0.075) 52%,
-      transparent 100%);
-    opacity: 0;
-    transition: opacity .6s ease;
+  .odo .strip {
+    position: absolute; left: 0; right: 0; top: 0;
+    transform: translateY(var(--from)); will-change: transform;
   }
-  details.deep.in-view:not([open]) > summary::after { opacity: 1; }
-  details.deep summary {
-    cursor: pointer; list-style: none; user-select: none;
-    display: flex; align-items: center; gap: 11px;
-    font-family: var(--mono); font-size: 13px; line-height: 1.4;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-    padding: 15px 0 13px;
-    transition: color .25s ease;
-  }
-  details.deep summary::-webkit-details-marker { display: none; }
-  details.deep summary::before {
-    content: "+"; color: var(--faint); font-weight: 700;
-    font-size: 15px; line-height: 1; width: 11px; text-align: center;
-    flex: none;
-  }
-  details.deep[open] summary::before { content: "\2212"; }
-  details.deep.in-view:not([open]) > summary { color: var(--text); }
-  details.deep summary:hover { color: var(--accent); }
-  .deep-body { padding: 4px 0 10px; display: grid; gap: 22px; }
-  /* 전개 애니메이션: 지원 브라우저만. 미지원은 즉시 토글로 열화된다 */
-  @supports selector(details::details-content) {
-    details.deep { interpolate-size: allow-keywords; }
-    details.deep::details-content {
-      block-size: 0;
-      overflow: hidden;
-      transition: block-size .38s cubic-bezier(0.16, 1, 0.3, 1), content-visibility .38s;
-      transition-behavior: allow-discrete;
-    }
-    details.deep[open]::details-content { block-size: auto; }
-  }
-  .deep-body > *, dl > dd, .metric { min-width: 0; }
-  .deep-body h3 {
-    font-family: var(--mono); font-size: 12px; font-weight: 500;
-    letter-spacing: 0.1em; text-transform: uppercase;
-    color: var(--muted); margin: 0 0 10px;
-  }
-  .deep-body p, .deep-body li { font-size: 14.5px; color: var(--muted); }
-  .deep-body ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; }
-  /* 본문 수치는 밝기와 굵기로만 올라온다. 앰버는 검증된 대표 수치에만 남긴다 */
-  .deep-body .m, .misc .m { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-  /* 리스트 항목 제목. 본문 강조(.m)와 같은 웨이트라야 텍스처가 갈리지 않는다 */
-  strong { font-weight: 600; }
-  pre {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
-    padding: 16px 18px; overflow-x: auto; margin: 0;
-    font-size: 12.5px; line-height: 1.65;
-  }
-  pre, pre code { word-break: normal; overflow-wrap: normal; }
-  pre code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-  pre .c { color: var(--faint); }
-  dd code, p code {
-    font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 0.88em; background: var(--surface);
-    padding: 1px 6px; border-radius: 3px;
-  }
-  .tbl-wrap { overflow-x: auto; }
-  .tbl-wrap table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.55; }
-  .tbl-wrap th {
-    font-family: var(--mono); font-size: 11px; font-weight: 500;
-    letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--faint); text-align: left;
-  }
-  .tbl-wrap th, .tbl-wrap td { padding: 9px 16px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .tbl-wrap td { color: var(--muted); }
-  .tbl-wrap td.fx { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 500; }
-  figure { margin: 0; }
-  figure svg { max-width: 100%; height: auto; display: block; color: var(--muted); }
-  @media (max-width: 760px) {
-    figure { overflow-x: auto; }
-    figure svg { min-width: 600px; }
-  }
-  figcaption { font-size: 12.5px; color: var(--faint); margin-top: 12px; }
-
-  /* ---------- misc list ---------- */
-  ul.misc {
-    margin: 0; padding: 0; list-style: none;
-    columns: 2; column-gap: 56px;
-  }
-  ul.misc li {
-    font-size: 14.5px; color: var(--muted);
-    padding-top: 16px; margin-bottom: 28px;
-    border-top: 1px solid var(--line);
-    break-inside: avoid;
-  }
-  ul.misc li strong:first-child { display: block; margin-bottom: 6px; }
-  @media (max-width: 860px) { ul.misc { columns: 1; } }
-  ul.misc strong { color: var(--text); font-weight: 600; }
-
-  /* ---------- mobile ---------- */
-  @media (max-width: 600px) {
-    dl { grid-template-columns: 1fr; gap: 6px 0; }
-    dt { padding-top: 14px; }
-    dt:first-of-type { padding-top: 0; }
-    .contact span { width: auto; margin-right: 10px; }
-    details.deep summary::after { inset: -18px auto -18px 2px; width: min(300px, calc(100% - 4px)); } /* 320px에서 발광 pseudo가 페이지 폭을 넘지 않게 */
+  .odo .strip span { display: block; height: 1em; line-height: 1; text-align: center; }
+  .odo.go .strip {
+    transform: translateY(var(--to));
+    transition: transform 900ms var(--ease-out);
+    transition-delay: calc(var(--k, 0) * 70ms);
   }
 
-  /* ---------- motion ---------- */
-  .rv { opacity: 0; transform: translateY(14px); }
-  /* 진입 전환. GSAP power2.out은 easeOutCubic이다 */
-  .rv-in {
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
+  .tags span { font-size: .75rem; color: var(--ink-2); padding: 5px 10px; border-radius: 980px; background: var(--bg-2); letter-spacing: .01em; }
+
+  /* ── 연락 ── */
+  .contact { background: var(--bg-2); padding: 112px 0 64px; text-align: center; }
+  .contact h2 { margin: 0; font-size: clamp(2rem, 4.4vw, 3.5rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+  .contact p { margin: 14px auto 0; color: var(--ink-2); font-size: 1.1875rem; max-width: 520px; }
+  .contact .cta { margin-top: 32px; }
+  .mailrow { display: inline-flex; align-items: center; gap: 8px; }
+  .copy {
+    display: inline-grid; place-items: center; border: 0; cursor: pointer; font: inherit;
+    font-size: .9375rem; font-weight: 550; color: var(--ink); background: var(--bg);
+    padding: 13px 18px; border-radius: 980px; box-shadow: 0 0 0 1px var(--line);
+    transition: transform var(--press) var(--ease-out), box-shadow 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .copy:active { transform: scale(.97); }
+  .copy:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--line), var(--ring); }
+  /* 두 상태를 같은 칸에 겹쳐 교차 전환 — blur 2px 로 두 글자가 따로 보이는 순간을 가린다 */
+  .copy > span { grid-area: 1 / 1; transition: opacity 160ms ease, transform 200ms var(--ease-out), filter 200ms ease; }
+  .copy .done { opacity: 0; transform: scale(.9); filter: blur(2px); color: var(--blue-ink); }
+  .copy[data-copied] .idle { opacity: 0; transform: scale(.9); filter: blur(2px); }
+  .copy[data-copied] .done { opacity: 1; transform: none; filter: none; }
+  .foot { margin-top: 88px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: .75rem; color: var(--ink-3); letter-spacing: .01em; }
+  .foot a { transition: color 150ms ease; border-radius: 4px; }
+  @media (hover: hover) and (pointer: fine) {
+    .foot a:hover { color: var(--ink); }
+    .copy:hover { box-shadow: 0 0 0 1px rgba(0,0,0,.18); }
+  }
+  .foot nav { display: flex; gap: 20px; flex-wrap: wrap; }
+
+  /* ── 절제된 등장: JS가 화면 밖 요소에만 .rv 를 붙인다 ── */
+  /* 한 번만 보는 장면이라 UI 상한(300ms)보다 길게 두되, 이동 거리는 줄인다(28px→16px, scale 제거) */
+  .rv { opacity: 0; transform: translateY(16px); }
+  .rv.in {
     opacity: 1; transform: none;
-    transition:
-      opacity var(--rv-dur, .6s) cubic-bezier(0.215, 0.61, 0.355, 1) var(--rv-delay, 0s),
-      transform var(--rv-dur, .6s) cubic-bezier(0.215, 0.61, 0.355, 1) var(--rv-delay, 0s);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .rv { opacity: 1 !important; transform: none !important; }
-    html { scroll-behavior: auto; }
-    details.deep summary, details.deep summary::after { transition: none; }
-    h1 .amber { transition: none; }
-    h1.amber-pending .amber { color: var(--accent); }
-    details.deep::details-content { transition: none; }
+    transition: opacity 500ms ease, transform 600ms var(--ease-out);
+    transition-delay: var(--d, 0s);
   }
 
-  /* ---------- print (⌘P → PDF) ---------- */
+  /* ── 좁은 폭 ── */
+  @media (max-width: 734px) {
+    body { font-size: 1rem; }
+    .nav .links { display: none; }
+    .nav .brand small { display: none; }
+    .hero { padding: 112px 0 72px; }
+    .headline br { display: none; }
+    .lede br { display: none; }
+    .cta { gap: 20px; flex-direction: column; }
+    .stackline { margin-top: 40px; }
+    .chapters { padding: 80px 0 88px; }
+    .stack { padding: 0 16px; }
+    .chapter { min-height: 0; padding: 48px 24px; margin-bottom: 20px; border-radius: 24px; }
+    .chapter .note { font-size: 1.0625rem; }
+    .cases { padding: 88px 0; }
+    .wrap { padding: 0 16px; }
+    .row { grid-template-columns: 32px 1fr auto; gap: 12px; padding: 18px 18px; }
+    .row .t strong { font-size: 1rem; }
+    .brief { padding: 0 18px 20px 62px; font-size: .9375rem; }
+    .contact { padding: 88px 0 48px; }
+  }
+
+  /* 모션 축소: 움직임(transform·높이)은 없애고, 이해를 돕는 불투명도·색 전환만 남긴다. 숫자는 최종값 고정. */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .rv, .rv.in { opacity: 1; transform: none; transition: none; }
+    .odo .strip, .odo.go .strip { transform: translateY(var(--to)); transition: none; }
+    .panel, .item[data-open] > .panel { transition: none; }
+    .panel > .panel-in > *, .item[data-open] > .panel > .panel-in > * { transform: none; transition: opacity 160ms ease; }
+    .pill, .copy, .copy > span, .row .plus, .chev { transition-property: opacity, background-color, color, box-shadow; }
+    .pill:active, .copy:active, .row:active .plus { transform: none; }
+    .row[aria-expanded="true"] .plus, .row[aria-expanded="true"]:active .plus { transform: rotate(45deg); }
+    .copy > span { transform: none !important; filter: none !important; }
+    .textlink:hover .chev { transform: translateY(-.02em); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .nav { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 0 var(--line); }
+  }
+  @media (prefers-contrast: more) {
+    :root { --ink-2: #3a3a3c; --ink-3: #555; --line: rgba(0,0,0,.3); }
+    .nav { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 1px 0 #000; }
+    .figure .from, .figure .arrow, .figure .from .unit { color: #8e8e93; }
+  }
+
+  /* ── 펼친 사례: A4 사례 마크업을 화면 톤으로 ── */
+  .print-only { display: none; }
+  .panel .case { padding: 4px 28px 40px 96px; }
+  .panel .case-no { display: none; }
+  .panel .case-head { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .panel h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; text-wrap: balance; }
+  .panel .thesis { margin: 12px 0 0; max-width: 640px; font-size: 1.0625rem; line-height: 1.55; color: var(--ink-2); letter-spacing: -0.012em; }
+  .panel .stats { display: flex; gap: 28px; text-align: right; }
+  .panel .stat .num { font-size: clamp(1.75rem, 3.4vw, 2.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .panel .stat .ar { color: #c7c7cc; font-weight: 300; margin: 0 .06em; }
+  .panel .stat .lbl { margin-top: 8px; font-size: .8125rem; color: var(--ink-2); white-space: nowrap; letter-spacing: .01em; }
+  .panel p { margin: 0 0 8px; }
+  .panel strong { font-weight: 600; color: var(--ink); }
+  .panel .m { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .panel .q { display: block; margin-top: 10px; padding-left: 14px; border-left: 2px solid var(--blue); color: var(--ink); }
+  .panel code { font: .875em/1 ui-monospace, "SF Mono", Menlo, monospace; background: rgba(0,0,0,.05); padding: .15em .35em; border-radius: 5px; color: var(--ink); }
+  .panel dl.pa { margin: 0 0 8px; }
+  .panel dl.pa > div { display: grid; grid-template-columns: 56px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .panel dl.pa > div:first-child { border-top: 0; padding-top: 0; }
+  .panel dl.pa dt { padding-top: .2em; font-size: .8125rem; font-weight: 600; color: var(--ink-3); letter-spacing: .06em; }
+  .panel dl.pa dd { margin: 0; font-size: 1rem; line-height: 1.65; color: #424245; }
+  .panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+  .panel li { position: relative; padding-left: 14px; font-size: .9375rem; line-height: 1.6; color: #424245; }
+  .panel li::before { content: ""; position: absolute; left: 0; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: #c7c7cc; }
+  .panel .sub { margin-top: 32px; }
+  .panel .sub h3 { margin: 0 0 14px; font-size: 1.1875rem; font-weight: 650; line-height: 1.35; letter-spacing: -0.02em; }
+  .panel .sub h3 .k { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-right: 10px; border-radius: 7px; background: var(--bg-2); color: var(--ink-2); font-size: .75rem; font-weight: 650; vertical-align: .15em; letter-spacing: 0; }
+  .panel .box { padding: 24px 26px; border-radius: var(--radius-m); background: var(--bg-2); }
+  .panel .box h3 .k { background: var(--bg); }
+  .panel .box code { background: rgba(0,0,0,.06); }
+  .panel .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 32px; }
+  .panel .grid2 > .sub { margin-top: 0; }
+  .panel figure { margin: 8px 0 24px; }
+  .panel figure svg { display: block; width: 100%; height: auto; color: var(--ink); font-family: var(--font); }
+  .panel figcaption { margin-top: 8px; font-size: .8125rem; color: var(--ink-3); }
+  /* A4 도면의 호박색을 화면 톤으로(인쇄 원본은 그대로) */
+  .panel svg [fill="#a15c00"] { fill: var(--blue); }
+  .panel svg [stroke="#a15c00"] { stroke: var(--blue); }
+  .panel svg [fill="rgba(161,92,0,0.07)"] { fill: rgba(0,113,227,.06); }
+  .panel svg [fill="#55524b"] { fill: var(--ink-2); }
+  .panel svg [fill="#dcd7cc"] { fill: #e8e8ed; }
+  .panel .tscroll { overflow-x: auto; }
+  .panel table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  .panel th, .panel td { padding: 10px 12px 10px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--line); color: #424245; line-height: 1.55; }
+  .panel thead th { border-top: 0; padding-bottom: 8px; font-size: .75rem; font-weight: 600; color: var(--ink-3); letter-spacing: .06em; }
+  .panel td.n { font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .panel .issue { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 18px 0; border-top: 1px solid var(--line); font-size: .9375rem; line-height: 1.65; color: #424245; }
+  .panel .issue:first-of-type { border-top: 0; padding-top: 0; }
+  .panel .issue .i { font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .panel .issue b { display: block; margin-bottom: 4px; font-size: 1.0625rem; font-weight: 600; color: var(--ink); letter-spacing: -0.015em; line-height: 1.45; }
+  .panel .issue .sym { color: var(--ink-2); }
+  .panel .label { margin: 0 0 12px; font-size: .8125rem; font-weight: 600; color: var(--ink-3); letter-spacing: .06em; }
+  .panel .links > div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .9375rem; }
+  .panel .links > div:first-child { border-top: 0; }
+  .panel .links span { color: var(--ink-3); }
+  .panel .links a { color: var(--blue-ink); overflow-wrap: anywhere; }
+  .panel .case.flow { margin-top: 0; }
+  /* 07 패널 끝의 공개 산출물(.case 밖): 같은 들여쓰기, A4 의 인라인 margin-top 은 화면에서 무시 */
+  .panel .panel-in > .sub { margin-top: 0 !important; padding: 0 28px 40px 96px; }
+  .panel td code { white-space: nowrap; }
+  @media (hover: hover) and (pointer: fine) { .panel .links a:hover { text-decoration: underline; text-underline-offset: 3px; } }
+  @media (max-width: 734px) {
+    .panel .case { padding: 4px 18px 32px; }
+    .panel .case-head { grid-template-columns: 1fr; gap: 20px; }
+    .panel .stats { text-align: left; }
+    .panel dl.pa > div { grid-template-columns: 1fr; gap: 4px; }
+    .panel .grid2 { grid-template-columns: 1fr; }
+    .panel .box { padding: 20px 18px; }
+    .panel figure { overflow-x: auto; }
+    .panel figure svg { min-width: 620px; }
+    /* 좁은 폭: 표 행을 카드처럼 쌓는다 — 병목·효과 한 줄, 원인, 조치 */
+    .panel .tscroll thead { display: none; }
+    .panel .tscroll tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .panel .tscroll td { display: block; padding: 0; border: 0; }
+    .panel .tscroll td:nth-child(1) { font-weight: 600; color: var(--ink); }
+    .panel .tscroll td:nth-child(2), .panel .tscroll td:nth-child(3) { grid-column: 1 / -1; }
+    .panel .tscroll td:nth-child(3)::before { content: "조치 · "; color: var(--ink-3); }
+    .panel .tscroll td.n { grid-row: 1; grid-column: 2; }
+    .panel .panel-in > .sub { padding: 0 18px 32px; }
+    .panel .links > div { grid-template-columns: 1fr; gap: 2px; }
+  }
+  }
   @media print {
-    :root {
-      --bg: #ffffff; --surface: #f6f4ef; --line: #d8d4cb;
-      --text: #1c1a16; --muted: #55524b; --faint: #736f66;
-      --accent: #a15c00; --accent-dim: rgba(161, 92, 0, 0.1);
-    }
-    body { font-size: 12.5px; line-height: 1.6; }
-    .rv { opacity: 1 !important; transform: none !important; }
-    header { padding: 24px 0 28px; min-height: 0; display: block; }
-    .hero-sub { margin-bottom: 0; }
-    .hero-top { flex-direction: column; gap: 10px; margin-bottom: 12px; }
-    .hero-metrics { width: 100%; grid-template-columns: repeat(4, 1fr); gap: 8px 16px; }
-    .hero-metrics .metric .num { font-size: 15px; }
-    .hero-metrics .metric .label { font-size: 10px; }
-    body::before { display: none; }
-    #federation-field { display: none; }
-    section.case { display: block; padding: 26px 0; break-inside: auto; }
-    /* 섹션 통째 유지는 한 페이지 넘는 섹션에서 무력화돼 앞 페이지를 비운다.
-       대신 머리(eyebrow·제목·테제)와 꼬리(링크·태그 행)가 홀로 남지 않게만 잡는다 */
-    .case-eyebrow, section.case h2, .case-thesis { break-after: avoid; }
-    .case-links, .tags, .case-thesis, section.case h2 { break-inside: avoid; }
-    ul.misc { break-before: avoid; }
-    /* dl은 화면에서 grid인데 Chrome은 grid 내부를 페이지 분할하지 않아 섹션이 통째로 다음 페이지로 점프한다.
-       인쇄에서는 라벨+본문을 inline-block 한 줄로 묶는다 — 한 행은 원자적으로 함께 움직이고, 행 사이에서 끊긴다 */
-    .case-main > dl { display: block; }
-    .case-main > dl > dt { display: inline-block; vertical-align: top; width: 72px; margin: 0; }
-    .case-main > dl > dd { display: inline-block; vertical-align: top; width: calc(100% - 78px); margin: 0 0 14px; break-inside: avoid; }
-    .tags span { white-space: nowrap; }            /* 칩 라벨이 칩 안에서 줄바꿈되지 않게 */
-    ul.misc { columns: auto; column-count: auto; }  /* 다단 컨테이너면 break-before: avoid가 무시돼 제목이 고아로 남는다 */
-    .case-links, .tags, details.deep { break-before: avoid; }
-    details.deep summary { break-after: avoid; }  /* 요약줄만 페이지 끝에 남지 않게 */
-    /* 화면용 .artifacts 패딩은 선택자가 더 구체적이라 위 규칙에 지지 않는다. 따로 눌러준다 */
-    section.case.artifacts { padding: 18px 0; }
-    /* 본문 링크는 라벨만 남긴다 — URL을 문장 사이에 덧붙이지 않는다 */
-    .case-links a::after, .contact a::after { content: none; }
-    /* 공개 산출물 행은 예외. PDF만 받은 사람이 주소를 옮겨 적을 수 있어야 한다.
-       위 규칙보다 선택자가 구체적이라 이 행에만 적용된다 */
-    section.case.artifacts .case-links a::after {
-      content: " " attr(href);
-      font-size: 9.5px; color: var(--faint); word-break: break-all;
-    }
-    /* 같은 사이트 링크가 상대 경로로 남을 경우의 안전망 — 도메인을 붙여 절대 URL로 출력한다 */
-    section.case.artifacts .case-links a[href^="/"]::after {
-      content: " https://www.th-oh.site" attr(href);
-    }
-    .case-aside { position: static; display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
-    .case-stat { display: block; margin: 0; padding: 0; border-top: none; } /* 인쇄용 인라인 배치 — 화면 기본 패딩·구분선을 걷어낸다 */
-    .case-stat-num, .case-stat-lbl { display: inline; font-size: 12px; margin: 0; }
-    .case-stat-lbl { margin-left: 5px; }
-    ul.misc li { margin-bottom: 12px; }
-    footer { display: block; padding: 26px 0; }
-    .footer-label { margin-bottom: 6px; }
-    a { border-bottom: none; }
-    .contact a { text-decoration: none; padding: 0; }
-    h1 {
-      background: none;
-      -webkit-background-clip: border-box; background-clip: border-box;
-      color: var(--text);
-      /* 화면용 clamp(34px, 6.6vw, 78px)를 상속하면 A4에서 52px가 된다.
-         본문 12.5px 문서에 맞게 고정한다 */
-      font-size: 26px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em;
-    }
-    h2 { font-size: 17px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; }
-    .case-links a, .tags span { background: none; }
-    details.deep summary { padding: 8px 0 4px; font-size: 11.5px; letter-spacing: 0.04em; }
-    details.deep summary::after { display: none; }
-    details.deep summary::before, details.deep[open] summary::before { content: none; }  /* 전부 펼친 인쇄에서 "−" 마커는 정보가 없다 */
-    .case-thesis, .hero-sub { max-width: none; }
-    .print-id { display: block; font-size: 11px; letter-spacing: 0.02em; color: var(--muted); margin: 0 0 14px; }
-    figure { overflow-x: visible; }
-    figure svg { min-width: 0; }
-    pre, .tbl-wrap table, figure, .deep-body li { break-inside: avoid; }  /* 리스트 블록은 항목 단위로 이어지게 */
+  @page {
+    size: A4; margin: 15mm 15mm 17mm;
+    @bottom-left { content: "오태훈 · Frontend Engineer · Portfolio"; font-family: "Noto Sans KR", sans-serif; font-size: 7.2pt; color: #736f66; }
+    @bottom-right { content: counter(page) " / " counter(pages); font-family: "Space Grotesk", "Noto Sans KR", monospace; font-size: 7.2pt; color: #736f66; }
+  }
+  @page :first { @bottom-left { content: none; } }
+  :root {
+    --text: #1c1a16; --muted: #55524b; --faint: #736f66;
+    --line: #dcd7cc; --surface: #f6f4ef;
+    --accent: #a15c00; --accent-dim: rgba(161, 92, 0, 0.09);
+    --mono: "Space Grotesk", "Noto Sans KR", ui-monospace, monospace;
+    --body: "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: var(--body); font-size: 10pt; line-height: 1.64; color: var(--text); word-break: keep-all; overflow-wrap: break-word; }
+  p { margin: 0 0 6px; }
+  ul { margin: 0; padding-left: 15px; }
+  li { margin-bottom: 4px; }
+  li::marker { color: var(--accent); }
+  strong { font-weight: 700; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, "Noto Sans KR", monospace; font-size: 0.86em; background: var(--surface); padding: 0 3px; border-radius: 2px; }
+  .m { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+  .q { display: block; margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--accent); color: var(--muted); font-size: 9pt; }
+
+
+  /* ---------- 표지 ---------- */
+  .cover { font-size: 9.4pt; }
+  .cover-top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid var(--text); padding-bottom: 7px; font-size: 8.6pt; }
+  .cover-top .who { font-weight: 700; font-size: 10.5pt; }
+  .cover-top .apply { color: var(--muted); }
+  h1 { font-size: 23pt; line-height: 1.28; letter-spacing: -0.02em; font-weight: 700; margin: 16px 0 8px; }
+  h1 .amber { color: var(--accent); }
+  .lede { font-size: 10.4pt; color: var(--muted); max-width: 170mm; margin-bottom: 12px; }
+  .contact { display: flex; flex-wrap: wrap; gap: 4px 18px; font-family: var(--mono); font-size: 8.4pt; color: var(--muted); margin-bottom: 14px; }
+  .contact b { color: var(--text); font-weight: 700; margin-right: 5px; }
+
+  .metrics { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .metric { padding: 10px 10px 9px; border-left: 1px solid var(--line); }
+  .metric:first-child { border-left: none; padding-left: 0; }
+  .metric .num { font-family: var(--mono); font-weight: 700; font-size: 14.5pt; line-height: 1.15; color: var(--text); white-space: nowrap; }
+  .metric .num .ar { color: var(--accent); margin: 0 2px; }
+  .metric .num small { font-size: 9pt; margin-left: 1px; }
+  .metric .lbl { font-size: 7.8pt; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+  .label { font-family: var(--mono); font-size: 7.6pt; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 7px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; margin-bottom: 12px; }
+  .cv { font-size: 8.9pt; }
+  .cv-row { display: grid; grid-template-columns: 74px 1fr; gap: 8px; padding: 3px 0; border-top: 1px dotted var(--line); }
+  .cv-row:first-of-type { border-top: none; }
+  .cv-when { font-family: var(--mono); font-size: 7.9pt; color: var(--faint); padding-top: 1px; }
+  .cv-what b { display: block; }
+  .cv-what span { color: var(--muted); font-size: 8.4pt; }
+  .stack { font-size: 8.8pt; }
+  .stack-row { display: grid; grid-template-columns: 70px 1fr; gap: 8px; padding: 3px 0; border-top: 1px dotted var(--line); }
+  .stack-row:first-of-type { border-top: none; }
+  .stack-row dt { color: var(--faint); font-size: 8pt; margin: 0; }
+  .stack-row dd { margin: 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 8.7pt; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 8px 5px 0; border-top: 1px solid var(--line); }
+  thead th { font-family: var(--mono); font-size: 7.4pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); font-weight: 700; border-top: none; padding-bottom: 4px; }
+  td.n { font-family: var(--mono); font-weight: 700; color: var(--accent); white-space: nowrap; }
+  tr { break-inside: avoid; }
+  .map td:first-child { width: 48%; }
+
+  /* ---------- 사례 ---------- */
+  .case { break-before: page; }
+  .case.flow { break-before: auto; margin-top: 26px; }
+  .case-head { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: end; border-bottom: 1.5px solid var(--text); padding-bottom: 9px; margin-bottom: 12px; break-after: avoid; }
+  .case-no { font-family: var(--mono); font-weight: 700; font-size: 9pt; color: var(--accent); letter-spacing: 0.06em; }
+  .case-no .jd { margin-left: 8px; font-family: var(--body); font-weight: 500; font-size: 7.9pt; letter-spacing: 0; color: var(--accent); background: var(--accent-dim); padding: 1px 7px; border-radius: 10px; }
+  h2 { font-size: 15pt; line-height: 1.32; letter-spacing: -0.015em; margin: 6px 0 4px; font-weight: 700; }
+  .thesis { color: var(--muted); font-size: 9.4pt; margin: 0; }
+  .stats { display: flex; gap: 16px; text-align: right; }
+  .stat .num { font-family: var(--mono); font-weight: 700; font-size: 13.5pt; line-height: 1.1; white-space: nowrap; }
+  .stat .num .ar { color: var(--accent); }
+  .stat .lbl { font-size: 7.4pt; color: var(--muted); white-space: nowrap; }
+
+  dl.pa { margin: 0 0 12px; }
+  dl.pa > div { display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 5px 0; border-top: 1px dotted var(--line); break-inside: avoid; }
+  dl.pa > div:first-child { border-top: none; }
+  dl.pa dt { font-weight: 700; font-size: 8.6pt; color: var(--accent); margin: 0; padding-top: 1px; }
+  dl.pa dd { margin: 0; }
+
+  .sub { margin-top: 12px; break-inside: avoid; }
+  .sub h3 { font-size: 10.2pt; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub h3 .k { font-family: var(--mono); color: var(--accent); font-size: 8.4pt; margin-right: 6px; font-weight: 700; }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .tags span { font-family: var(--mono); font-size: 7.4pt; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 6px; }
+
+  figure { margin: 4px 0 12px; break-inside: avoid; }
+  figure svg { width: 100%; height: auto; display: block; color: var(--text); font-family: var(--body); }
+  figcaption { font-size: 7.9pt; color: var(--faint); margin-top: 4px; }
+
+  .issue { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 7px 0; border-top: 1px dotted var(--line); break-inside: avoid; }
+  .issue:first-of-type { border-top: none; }
+  .issue .i { font-family: var(--mono); font-weight: 700; color: var(--accent); font-size: 9pt; }
+  .issue b { display: block; margin-bottom: 1px; }
+  .issue .sym { color: var(--muted); font-size: 8.8pt; }
+
+  .links { font-family: var(--mono); font-size: 8.3pt; }
+  .links div { padding: 3px 0; border-top: 1px dotted var(--line); display: grid; grid-template-columns: 120px 1fr; gap: 8px; }
+  .links div:first-child { border-top: none; }
+  .links span { color: var(--faint); font-family: var(--body); font-size: 8.2pt; }
+  a { color: inherit; text-decoration: none; }
+
+  /* 화면 전용 영역은 인쇄에서 뺀다 → 인쇄 결과 = A4 마스터 */
+  #nav, main > .hero, #metrics, #contact, .cases .section-head, .item > .row { display: none !important; }
+  .tscroll { overflow: visible; }
   }
 </style>
 </head>
 <body>
-<noscript><style>.rv { opacity: 1 !important; transform: none !important; }</style></noscript>
 
-<div class="wrap">
-  <header>
-    <canvas id="federation-field" aria-hidden="true"></canvas>
-    <p class="print-id">오태훈 · Frontend Engineer · oth5447@naver.com · https://www.th-oh.site</p>
-    <div class="hero-top">
-      <p class="eyebrow rv">Frontend Engineer · Platform &amp; Build Architecture</p>
-      <div class="hero-metrics rv">
-      <div class="metric">
-        <div class="num"><span data-count="4">4</span><span class="arrow">→</span><span data-count="1">1</span><span class="unit">파드</span></div>
-        <div class="label">통합 빌드 — 배포 단위 통합</div>
-      </div>
-      <div class="metric">
-        <div class="num"><span data-count="636">636</span><span class="arrow">→</span><span data-count="158">158</span><span class="unit">초</span></div>
-        <div class="label">CI 파이프라인 총시간 (4.0배)</div>
-      </div>
-      <div class="metric">
-        <div class="num"><span data-count="195">195</span><span class="arrow">→</span><span data-count="3">3</span><span class="unit">건</span></div>
-        <div class="label">순환 의존 (−98%)</div>
-      </div>
-      <div class="metric">
-        <div class="num"><span data-count="21">21</span><span class="unit">곳</span><span class="arrow">→</span><span class="unit">단일</span></div>
-        <div class="label">공통 컴포넌트 통합 (−1,271줄)</div>
-      </div>
-      <div class="metric wide">
-        <div class="num">v1.20.3</div>
-        <div class="label">@module-federation/vite upstream PR 머지·릴리스</div>
-      </div>
-      </div>
-    </div>
-    <h1 class="rv">깨지면 <span class="amber">사람보다 파이프라인이 먼저</span> 알게 만든다.</h1>
-    <p class="hero-sub rv">오태훈. 온프레미스 클라우드 관리 플랫폼(B2B 어드민)에서 여러 팀의 프론트엔드 앱을
-      하나의 제품으로 묶는 플랫폼 계층을 3년간 담당했습니다. 도구의 오탐과 제 자신의 진단 오류까지
-      실측으로 검증하고 정정하는 것을 습관으로 삼습니다.</p>
-  </header>
+<div class="print-only">
+<section class="cover">
+  <div class="cover-top">
+    <span class="who">오태훈 · Frontend Engineer · 경력 3년 2개월</span>
+    <span class="apply">Portfolio · 2026.12 기준</span>
+  </div>
 
-  <section class="case artifacts">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Public Artifacts</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">공개 산출물</h2>
-      <div class="case-links rv">
-        <a href="https://www.th-oh.site/posts/mf-vite-eager-shared.html">기술 글 · eager shared 결함 규명기</a>
-        <a href="https://github.com/module-federation/vite/pull/1014" target="_blank" rel="noopener">upstream PR #1014</a>
-        <a href="https://github.com/module-federation/vite/issues/1011" target="_blank" rel="noopener">Issue #1011</a>
-        <a href="https://github.com/oth54477/mf-vite-eager-shared-repro" target="_blank" rel="noopener">최소 재현 repo</a>
-        <a href="https://github.com/oth54477" target="_blank" rel="noopener">GitHub</a>
-      </div>
-    </div>
-  </section>
+  <h1>21곳의 테이블을 하나로,<br><span class="amber">636초를 158초로.</span></h1>
+  <p class="lede">여러 팀이 각자 만든 프론트엔드 앱을 하나의 제품으로 묶는 플랫폼 계층과 공통 컴포넌트 라이브러리를 3년간 맡아 왔습니다.
+    디자인 시스템과 모노레포 위에서 재사용 컴포넌트를 설계하고, 성능·구조 개선은 측정한 뒤에 고릅니다.
+    도구의 오탐과 제 자신의 진단 오류까지 실측으로 검증하고 정정하는 것을 습관으로 삼습니다.</p>
 
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Stack</span></div>
+  <div class="contact">
+    <span><b>Email</b>oth5447@naver.com</span>
+    <span><b>GitHub</b>github.com/oth54477</span>
+    <span><b>Web</b>www.th-oh.site</span>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="num">21<small>곳</small><span class="ar">→</span>1</div><div class="lbl">공통 컴포넌트 단일 경로<br>레거시 순감 1,271줄</div></div>
+    <div class="metric"><div class="num">4<span class="ar">→</span>1<small>파드</small></div><div class="lbl">모노레포 통합 빌드<br>고객사 배포·운영 중</div></div>
+    <div class="metric"><div class="num">195<span class="ar">→</span>3</div><div class="lbl">순환 의존 정리<br>재발 방지 CI 게이트</div></div>
+    <div class="metric"><div class="num">636<span class="ar">→</span>158<small>초</small></div><div class="lbl">CI 파이프라인<br>4.0배 단축</div></div>
+    <div class="metric"><div class="num">v1.20.3</div><div class="lbl">@module-federation/vite<br>upstream PR 머지·릴리스</div></div>
+  </div>
+
+  <div class="cols">
+    <div class="cv">
+      <p class="label">Experience</p>
+      <div class="cv-row"><div class="cv-when">2023.09 –<br>현재</div><div class="cv-what"><b>오케스트로 · 사원 · 정규직</b><span>솔루션개발본부 솔루션통합모듈팀 — 온프레미스 클라우드 관리 솔루션과 이를 통합하는 Host 앱의 프론트엔드</span></div></div>
+      <div class="cv-row"><div class="cv-when">2023.10 –<br>2023.12</div><div class="cv-what"><b>KB IQ+ 레거시 개선 (오케스트로)</b><span>KB 통합관리포털 — ActiveX 제거, JSP + Vue.js 표준 웹 전환</span></div></div>
+      <div class="cv-row"><div class="cv-when">2022.07 –<br>2023.06</div><div class="cv-what"><b>삼성 청년 SW 아카데미(SSAFY) 8기</b><span>1년 과정 수료 · 팀 프로젝트 4건</span></div></div>
+      <div class="cv-row"><div class="cv-when">2020.09 –<br>2020.12</div><div class="cv-what"><b>자이트론 · 자율주행 SW 개발팀 인턴</b><span>모형차 자율주행 SW, YOLO 기반 사람 트래킹</span></div></div>
+      <div class="cv-row"><div class="cv-when">2014.03 –<br>2021.02</div><div class="cv-what"><b>강남대학교 IoT전자공학과 졸업</b><span>고용노동부장관상('만선') · 한국정보처리학회 논문 게재</span></div></div>
     </div>
-    <div class="case-main">
-      <h2 class="rv">기술 스택</h2>
-      <p class="case-thesis rv">앱 4 · 공통 패키지 3 · 원격 저장소 6을 단일 이미지로 통합하는 환경에서 쓰는 것들.</p>
+    <div class="stack">
+      <p class="label">Stack</p>
       <dl>
-        <dt class="rv">언어</dt>
-        <dd class="tags rv"><span>TypeScript</span><span>JavaScript</span></dd>
-        <dt class="rv">프레임워크</dt>
-        <dd class="tags rv"><span>React 18</span><span>Vue 3</span></dd>
-        <dt class="rv">상태·데이터</dt>
-        <dd class="tags rv"><span>TanStack Query</span><span>Zustand</span><span>Pinia</span><span>WebSocket</span><span>SSE</span></dd>
-        <dt class="rv">빌드</dt>
-        <dd class="tags rv"><span>Vite</span><span>Webpack</span><span>esbuild</span><span>Module Federation</span><span>pnpm 모노레포</span></dd>
-        <dt class="rv">테스트·품질</dt>
-        <dd class="tags rv"><span>Vitest</span><span>Storybook (portable stories)</span><span>SonarQube</span><span>dependency-cruiser</span></dd>
-        <dt class="rv">CI·인프라</dt>
-        <dd class="tags rv"><span>GitLab CI</span><span>Jenkins</span><span>Docker</span><span>Kubernetes (on-prem 배포 대상)</span><span>POSIX Shell</span><span>Sentry (소스맵 업로드 경로)</span></dd>
-        <dt class="rv">AI 개발 도구</dt>
-        <dd class="tags rv"><span>LLM 게이트웨이 구축·운영</span><span>Ollama (로컬 모델)</span><span>Claude Code</span><span>Codex</span></dd>
+        <div class="stack-row"><dt>프레임워크</dt><dd>React 18, Vue 3, TypeScript</dd></div>
+        <div class="stack-row"><dt>상태·데이터</dt><dd>TanStack Query, Zustand, Pinia, WebSocket, SSE</dd></div>
+        <div class="stack-row"><dt>빌드</dt><dd>Vite(8 Rolldown), Webpack, esbuild, Module Federation, pnpm 모노레포</dd></div>
+        <div class="stack-row"><dt>컴포넌트</dt><dd>공통 컴포넌트 라이브러리, Storybook, ant-design-vue 래퍼</dd></div>
+        <div class="stack-row"><dt>테스트·품질</dt><dd>Vitest, 비주얼 회귀, dependency-cruiser, ESLint 커스텀 룰</dd></div>
+        <div class="stack-row"><dt>CI·인프라</dt><dd>GitLab CI, Jenkins, Docker, Kubernetes</dd></div>
+        <div class="stack-row"><dt>협업·AI</dt><dd>Git, Jira, Confluence · Claude Code, Codex</dd></div>
       </dl>
     </div>
-  </section>
+  </div>
 
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Open Source · Module Federation</span></div>
-      <div class="case-stat"><span class="case-stat-num">v1.20.3</span><span class="case-stat-lbl">upstream 릴리스 반영</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">빌드는 성공하는데 배포하면 죽는 결함, upstream에서 고쳤다</h2>
-      <p class="case-thesis rv">CI가 원리적으로 못 잡는 조용한 실패 — 이슈 등록부터 릴리스 반영까지 하루.</p>
-      <dl>
-        <dt class="rv">문제</dt>
-        <dd class="rv"><code>eager: true</code> shared 사용 시 프로덕션 빌드 산출물이 부팅 시점에 크래시.
-          빌드는 EXIT 0·경고 0으로 정상 종료 — 배포 후 런타임에만 드러난다.</dd>
-        <dt class="rv">접근</dt>
-        <dd class="rv">5개 버전 영향 매트릭스로 결함 도입 버전을 실측 정정(1.16.1 → <span class="m">1.17.0</span>).
-          재현 필요조건 3가지를 분리해 <span class="m">파일 6개</span> 최소 재현으로 축소.
-          원인이 번들러가 아니라 플러그인의 정규식 후처리임을 산출물 수준에서 특정 —
-          네임스페이스 import가 "함수 호출이 없다"는 이유로 삭제되고 있었다.</dd>
-        <dt class="rv">결과</dt>
-        <dd class="rv">첫 수정안이 기존 테스트를 깨뜨리자 판정 기준 자체를 "호출되는가"에서 "참조되는가"로
-          교체. PR 머지 → <span class="m">v1.20.3</span> 릴리스, upstream 테스트 1,017개 통과.
-          <span class="q">"빌드 성공"과 "산출물이 동작함"은 다른 명제다.</span></dd>
-      </dl>
-      <details class="deep rv">
-        <summary>자세히 — 결함의 구조와 규명 과정</summary>
-        <div class="deep-body">
-          <div>
-            <h3>결함의 구조 (단순화한 요지)</h3>
-            <pre><code><span class="c">// 플러그인 후처리: Vite preload 헬퍼를 지우려는 정규식이 모듈 경로를 보지 않고</span>
-  <span class="c">// `{ _ as X }` 형태의 import를 전부 매칭한 뒤, X의 "함수 호출"이 없으면 문장째 삭제한다.</span>
-  <span class="c">// 네임스페이스 import는 값으로만 참조되므로 여기 걸려 지워졌다.</span>
-  if (!hasCall(local, chunk)) dropImportStatement()          <span class="c">// 판정: 호출되는가</span>
-
-  <span class="c">// 수정(v1.20.3): 판정 기준을 "참조되는가"로 교체 — 기존 동작 보존, 결함만 제거</span>
-  if (!new RegExp(`\\b${local}\\b`).test(chunk)) dropImportStatement()</code></pre>
-          </div>
-          <div>
-            <h3>과정</h3>
-            <ul>
-              <li>사내 빌드에서 증상 발견 — 기존 보고 이슈 0건인 미보고 결함. 사내 코드 주석의 "1.16.1부터"가 실측으로는 <span class="m">1.17.0부터</span>임도 함께 정정</li>
-              <li>초기 합성 재현이 실패한 원인을 청크 토폴로지 차이로 좁혀, 재현 필요조건 3가지(eager shared · 다중 entry · 앱 소스의 런타임 직접 import)를 분리</li>
-              <li>빌드 중 정규식 콜백에 로그를 심어 삭제되는 문장을 직접 포착 — 어느 후처리 단계인지까지 특정</li>
-              <li>메인테이너가 1.5시간 만에 머지한 별도 수정이 호출부만 제거한 것임을 지적하고 근본 수정 PR로 연결</li>
-              <li>회귀 테스트가 fix 없이는 실패함을 확인하고, 배포 tarball에 수정 판정식이 실제로 들어갔는지까지 검증</li>
-            </ul>
-          </div>
-        </div>
-      </details>
-      <div class="case-links rv">
-        <a href="https://www.th-oh.site/posts/mf-vite-eager-shared.html">기술 글</a>
-        <a href="https://github.com/module-federation/vite/pull/1014" target="_blank" rel="noopener">PR #1014</a>
-        <a href="https://github.com/module-federation/vite/issues/1011" target="_blank" rel="noopener">Issue #1011</a>
-        <a href="https://github.com/oth54477/mf-vite-eager-shared-repro" target="_blank" rel="noopener">최소 재현 repo</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Architecture · Vite ↔ Webpack</span></div>
-      <div class="case-stat"><span class="case-stat-num">수십 곳</span><span class="case-stat-lbl">고객사 프로덕션 무장애 가동</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">이종 번들러 Module Federation — 돌아가던 MFA에 Vite를 붙이고, 운영 데이터로 다시 설계했다</h2>
-      <p class="case-thesis rv">"Vite를 쓰려면 전체를 마이그레이션해야 한다"는 팀 내 전제를 POC 하나로 반박했다.</p>
-      <dl>
-        <dt class="rv">문제</dt>
-        <dd class="rv">기존 솔루션은 Webpack + Vue 3이고, 팀은 합류 전인 2023년부터 Webpack 내장
-          Module Federation으로 Remote를 운영하고 있었다. 신규 Host는 React + Vite로 만들려 했는데
-          "Vite를 쓰려면 전체를 Vite로 마이그레이션해야 한다"는 전제가 붙어 기술 전환 자체가 막혀 있었다.</dd>
-        <dt class="rv">접근</dt>
-        <dd class="rv">그 전제를 검증부터 했다 — <code>@module-federation/vite</code>로 Vite(Host) ↔ Webpack(Remote)
-          런타임 통신이 성립함을 POC로 먼저 입증하고 Host 측 Vite MF 도입을 주도했다.
-          React Query와 Vue Query가 <span class="m">단일 Query Client</span>를 공유하도록 통합해
-          두 프레임워크가 같은 API 캐시를 참조한다.
-          이후 타 팀 소유 Remote의 빌드 설정을 webpack 내장 <code>ModuleFederationPlugin</code>에서
-          <code>@module-federation/enhanced</code>(MF 2.0)로 전환하고 런타임을
-          <span class="m">0.21.6 → 2.8.1</span>로 올렸으며, remote 로딩을 <code>remoteEntry.js</code> 직접 참조에서
-          <code>mf-manifest.json</code> 기반으로 이관했다 — manifest의 <code>publicPath</code>가 루트로 내려오는 환경은
-          런타임 플러그인으로 방어하고 remoteEntry 경로는 폴백으로 남겼다.</dd>
-        <dt class="rv">결과</dt>
-        <dd class="rv">2025년 3월 릴리스 이후 <span class="m">수십 개 고객사 프로덕션에서 장애 없이 가동 중</span>.
-          전체 재작성 없이 신규는 Vite, 기존은 Webpack을 유지하는 점진적 경로를 확보한 것이 핵심 결과이고,
-          이 경로로 이후 Remote 2종이 각 팀 손으로 Vite에 이전했다.
-          개발 서버 HMR이 <span class="m">10초대에서 1초 미만</span>으로 바뀐 것은 그 덕에 따라온 이득이다.
-          이어 6개월 운영 데이터로 런타임 유연성의 비용(<span class="m">파드 4개 상주·월 2~3건</span> 통합 장애)을 정량화해
-          통합 빌드 아키텍처 전환을 설계했다 —
-          <span class="q">자신이 붙인 구조의 비용을 데이터로 측정해 배포 단위를 다시 그리는 것도 같은 사이클의 일부다.</span></dd>
-      </dl>
-      <details class="deep rv">
-        <summary>자세히 — 구조도와 운영 중 잡은 결함</summary>
-        <div class="deep-body">
-          <figure>
-            <svg viewBox="0 0 660 330" role="img" aria-label="2025년 3월 도입 시점 구조 — React와 Vite 기반 Host가 번들러 경계를 넘어 Webpack 기반 Vue Remote 3개를 런타임에 로드하고, 하나의 shared scope와 단일 Query Client를 공유한다">
-              <defs>
-                <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
-                </marker>
-              </defs>
-              <rect x="30" y="85" width="190" height="115" rx="4" fill="none" stroke="currentColor"/>
-              <text x="125" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Host</text>
-              <text x="125" y="152" text-anchor="middle" font-size="11.5" fill="currentColor">React 18 · Vite · ESM</text>
-              <line x1="330" y1="24" x2="330" y2="240" style="stroke: var(--accent)" stroke-dasharray="5 5"/>
-              <text x="330" y="14" text-anchor="middle" font-size="11" style="fill: var(--accent)">번들러 경계 (ESM ↔ webpack)</text>
-              <rect x="440" y="30" width="190" height="52" rx="4" fill="none" stroke="currentColor"/>
-              <text x="535" y="61" text-anchor="middle" font-size="11.5" fill="currentColor">Remote A — Vue 3 · Webpack</text>
-              <rect x="440" y="100" width="190" height="52" rx="4" fill="none" stroke="currentColor"/>
-              <text x="535" y="131" text-anchor="middle" font-size="11.5" fill="currentColor">Remote B — Vue 3 · Webpack</text>
-              <rect x="440" y="170" width="190" height="52" rx="4" fill="none" stroke="currentColor"/>
-              <text x="535" y="201" text-anchor="middle" font-size="11.5" fill="currentColor">Remote C — Vue 3 · Webpack</text>
-              <line x1="220" y1="115" x2="438" y2="58" stroke="currentColor" marker-end="url(#ah)"/>
-              <line x1="220" y1="142" x2="438" y2="126" stroke="currentColor" marker-end="url(#ah)"/>
-              <line x1="220" y1="170" x2="438" y2="196" stroke="currentColor" marker-end="url(#ah)"/>
-              <text x="325" y="86" text-anchor="middle" font-size="11" fill="currentColor">remoteEntry 런타임 로드</text>
-              <line x1="125" y1="200" x2="125" y2="258" stroke="currentColor" stroke-dasharray="3 4"/>
-              <line x1="535" y1="222" x2="535" y2="258" stroke="currentColor" stroke-dasharray="3 4"/>
-              <rect x="30" y="260" width="600" height="52" rx="4" fill="none" stroke="currentColor" stroke-dasharray="3 4"/>
-              <text x="330" y="291" text-anchor="middle" font-size="11.5" fill="currentColor">shared scope — 단일 TanStack Query Client (React ↔ Vue가 같은 API 캐시 참조)</text>
-            </svg>
-            <figcaption>이종 번들러 구조(2025년 3월 도입 시점) — Host(Vite·ESM)가 경계 너머의 Webpack Remote 3개를 런타임에 로드하고, 상태는 하나의 shared scope로 공유한다.
-              이후 Remote 2종이 각 팀 손으로 Vite에 이전해 현재 Webpack Remote는 1개다 — 경계를 넘는 통신 구조 자체는 그대로다.</figcaption>
-          </figure>
-          <div>
-            <h3>운영 중 잡은 결함</h3>
-            <ul>
-              <li><strong>shared 버전 오보</strong> — Host가 실제 번들한 것과 다른 버전을 공유 스코프에 광고해, singleton 승자 선정이 왜곡될 수 있던 상태를 빌드 산출물 manifest와 설치 트리 실측 대조로 규명·수정. 재발 방지 가드를 빌드에 내장하고 일부러 깨뜨려 실제로 차단됨을 역방향 검증</li>
-              <li><strong>로컬은 통과·CI만 실패하는 빌드</strong> — 플러그인의 의존 버전 조회가 패키지 매니저 hoist 승자(설치 형태에 따라 달라지는 비결정 값)로 풀린다는 점을 규명. 컨테이너 없이 hoist 디렉터리만 조작해 CI 실패를 로컬에서 결정적으로 재현하고, 실제 번들되는 사본에서 읽은 버전을 주입해 비결정성 의존 자체를 제거</li>
-              <li><strong>메모리 누수</strong> — React와 Vue의 생명주기 차이로 발생한 구독 누수를 cleanup 로직 분리(unmount 시 리스너 정리·구독 해제)로 해결</li>
-            </ul>
-          </div>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Architecture · Build &amp; Deploy</span></div>
-      <div class="case-stat"><span class="case-stat-num">파드 4 → 1</span><span class="case-stat-lbl">배포 단위 통합</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">통합 빌드 아키텍처 — 파드 4개를 1개로 합치고, 런타임 통합은 남겼다</h2>
-      <p class="case-thesis rv">마이크로 프론트엔드는 배포 빈도가 높은 조직에서 값을 낸다. 저빈도 온프레미스 모델에서는 아니었다.</p>
-      <dl>
-        <dt class="rv">문제</dt>
-        <dd class="rv">런타임 통합만으로 운영한 첫 6개월간 <span class="m">K8s 파드 4개</span> 상주,
-          공통 컴포넌트 <span class="m">4중 중복</span>, 월 <span class="m">2~3건</span> 런타임 통합 장애가 남았다.
-          고객사 데이터센터에 직접 설치되는 제품이라 상주 파드 하나가 그대로 설치·운영 비용이다.</dd>
-        <dt class="rv">판단</dt>
-        <dd class="rv">운영 모니터링 데이터로 그 비용을 정량화해 판정 기준을 <span class="m">배포 빈도</span>로 세웠다 —
-          독립 배포를 실제로 자주 하는 조직이라야 런타임 통합이 값을 낸다.
-          분기 단위로 릴리스하는 온프레미스 모델에서는 통합 빌드가 우수하다는 결론에 도달했고, 사내 표준으로 문서화했다.</dd>
-        <dt class="rv">조치</dt>
-        <dd class="rv">모노레포를 도입해 Remote 3종 + Host를 한 번에 빌드하고 산출물 전부를
-          <span class="m">단일 nginx 이미지</span>에 적재했다. 바뀐 것은 <span class="m">배포 단위</span>뿐이고
-          <span class="m">모듈 통합은 여전히 런타임 Module Federation</span>이다 —
-          각 팀의 저장소와 독립 개발 흐름은 그대로 뒀다.</dd>
-        <dt class="rv">결과</dt>
-        <dd class="rv">앱별 독립 파드 <span class="m">4 → 단일 이미지·파드 1</span>.
-          2026년 6~7월에 구현해 고객사 환경에 배포·운영 중이고, 같은 모노레포를 기반으로
-          솔루션 공통 디자인 시스템을 개발하고 있다.
-          <span class="q">아키텍처는 조직의 배포 빈도에 종속된다 — 유행이 아니라 그게 판정 기준이다.</span></dd>
-        <dt class="rv">스택</dt>
-        <dd class="tags rv"><span>pnpm 모노레포</span><span>Module Federation</span><span>Docker</span><span>Kubernetes</span><span>nginx</span></dd>
-      </dl>
-    </div>
-  </section>
-
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>UI Architecture · Component System</span></div>
-      <div class="case-stat"><span class="case-stat-num">−1,271줄</span><span class="case-stat-lbl">21곳 완주 · 레거시 순감</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">레거시 렌더 계층을 뜯어내고 공통 컴포넌트 시스템으로 단일화했다</h2>
-      <p class="case-thesis rv">마이그레이션은 새 컴포넌트를 만든 시점이 아니라, 옛 경로를 완전히 지운 시점에 끝난다.</p>
-      <dl>
-        <dt class="rv">문제</dt>
-        <dd class="rv">4개 앱에서 각자 구현된 테이블·그리드 컴포넌트가 파편화되어 기능 추가마다 4배의 유지보수 비용 발생.
-          레거시 테이블 렌더 계층이 <span class="m">21곳</span>의 화면에 깊게 결합되어 있어 일괄 전환 시
-          Vue attribute fallthrough 대상 이동 등 런타임 사이드이펙트 위험.</dd>
-        <dt class="rv">설계</dt>
-        <dd class="rv">빅뱅 재작성을 배제하고 <span class="m">Strangler 패턴</span> 기반 점진적 마이그레이션 적용.
-          컬럼 정의, 다중 정렬, 복합 필터, 페이지네이션을 타입 안전하게 추론하는 <span class="m">TypeScript 제네릭 데이터 그리드</span> 설계.
-          공개 API가 prop 배선 누락으로 특정 조건에서 미동작하던 결함을 코드 리뷰로 발견해 수정하고,
-          스타일 계약 실측 분석으로 강제 규칙의 우회 패턴을 입증해 도입 순서를 실용적으로 재설계.</dd>
-        <dt class="rv">결과</dt>
-        <dd class="rv">소비처 <span class="m">21곳 전량 마이그레이션 완주</span> 및 Feature Flag·레거시 경로 전량 철거(<span class="m">순감 1,271줄</span>).
-          특성화 테스트로 동작을 고정하여 고객사 배포 후 회귀 장애 0건 달성.
-          <span class="q">새 경로를 켠 것이 아니라, 옛 경로가 사라진 것이 마이그레이션의 완료 기준이다.</span></dd>
-        <dt class="rv">스택</dt>
-        <dd class="tags rv"><span>React</span><span>Vue 3</span><span>TypeScript 제네릭</span><span>Storybook</span><span>Vitest</span><span>Design System</span></dd>
-      </dl>
-      <details class="deep rv">
-        <summary>자세히 — Strangler 점진 전환과 스타일 계약 분석</summary>
-        <div class="deep-body">
-          <div>
-            <h3>Strangler 점진 전환 패턴</h3>
-            <ul>
-              <li><strong>소비처 21곳 특성화 테스트 고정:</strong> 컴포넌트 계층을 교체할 때 Vue attribute fallthrough 대상이 이동하는 2차 파급을 사전에 짚어 테스트로 동작 고정</li>
-              <li><strong>레거시 경로의 완전한 철거:</strong> 새 컴포넌트 도입에 그치지 않고 구버전 분기 로직과 feature flag를 프로덕션에서 삭제하여 순감 1,271줄 확정</li>
-            </ul>
-          </div>
-          <div>
-            <h3>3계층 스타일 계약 실측 분석</h3>
-            <ul>
-              <li>디자인 시스템 강제 적용 규칙이 오히려 인라인 스타일과 <code>!important</code> 우회 패턴을 고착시킨다는 데이터를 제시</li>
-              <li>래퍼 API의 표현력을 먼저 확보하는 선행 조건을 분리하여 도입 순서를 합리적으로 재설계</li>
-            </ul>
-          </div>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>State Architecture · Runtime Reliability</span></div>
-      <div class="case-stat"><span class="case-stat-num">6 → 3건</span><span class="case-stat-lbl">백엔드 협의 항목 단축</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">복잡한 비동기 상태를 구조화하고 런타임 숨은 결함을 뿌리뽑았다</h2>
-      <p class="case-thesis rv">코드 작성 전 설계 대조로 권한 소실을 막고, 통과하는 테스트 뒤에 숨은 결함을 역방향 검증으로 잡았다.</p>
-      <dl>
-        <dt class="rv">문제</dt>
-        <dd class="rv">접근 제어(RBAC 4.0) 개편 시 기획 요구사항의 논리 모순과 전체 덮어쓰기 저장 방식으로 인한 타 사용자 권한 소실 위험.
-          프로덕션에서 간헐적으로 발생하던 로그아웃 무한 리로드 루프 및 30초 로딩 타임아웃 무력화 결함 방치.</dd>
-        <dt class="rv">접근</dt>
-        <dd class="rv">코드 작성 전 기존 구현 전량 분석과 기획 대조로 <span class="m">논리 모순 4건</span> 해소.
-          "역할 하드코딩 제거"와 "특정 역할만 노출" 충돌을 역할 자가 신고 자원 타입 구조로 해결하고,
-          저장 시맨틱을 분리해 <span class="m">권한 소실 경로 3종 사전 차단</span>(백엔드 협의 <span class="m">6건 → 3건</span>).
-          TanStack Query 캐시 무효화 전략으로 화면 간 상태 동기화.</dd>
-        <dt class="rv">검증</dt>
-        <dd class="rv">로그아웃 루프를 쿠키·세션 재검증 비동기 경쟁 상태로 규명해 최소 변경 차단.
-          타임아웃 안전망 결함을 수정한 뒤 <span class="m">수정 전 소스로 되돌려 신규 테스트가 전부 실패하는지 확인하는 역방향 검증</span> 도입.
-          <span class="q">테스트가 통과한다고 안전한 것이 아니다. 실패해야 할 때 실패하는지 증명해야 한다.</span></dd>
-        <dt class="rv">스택</dt>
-        <dd class="tags rv"><span>TanStack Query</span><span>Zustand</span><span>TypeScript</span><span>Vitest</span><span>RCA</span></dd>
-      </dl>
-      <details class="deep rv">
-        <summary>자세히 — 권한 소실 경로 차단과 역방향 검증</summary>
-        <div class="deep-body">
-          <div>
-            <h3>RBAC 4.0 권한 소실 경로 3종 차단</h3>
-            <ul>
-              <li><strong>전체 덮어쓰기 → 변경분 분기 저장:</strong> 다중 사용자 선택 화면에서 타 사용자의 미표시 권한이 일괄 덮어쓰기로 날아가던 구조적 결함을 저장 시맨틱 분리로 해결</li>
-              <li><strong>요청자 권한별 응답 분기 대응:</strong> 백엔드 API 응답 구조가 권한에 따라 달라져 특정 등급에서만 발현되던 잠재 결함 3건 사전 수정</li>
-            </ul>
-          </div>
-          <div>
-            <h3>역방향 검증 (Reverse Verification)</h3>
-            <ul>
-              <li><code>setTimeout</code> 콜백의 throw가 try/catch에 도달하지 못하는데 fake timer 특성으로 테스트만 그린으로 통과하던 구조적 결함 규명</li>
-              <li>수정 후 고의로 수정 전 소스로 되돌려 신규 테스트 7건이 전량 적색(fail)이 됨을 확인하는 역방향 검증 프로세스 내재화</li>
-            </ul>
-          </div>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Deployment · Operations Automation</span></div>
-      <div class="case-stat"><span class="case-stat-num">2회/일 → 0</span><span class="case-stat-lbl">통합 빌드 전면 차단</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">반복 운영을 구조로 없앴다 — 하루 두 번 멈추던 배포를 0으로</h2>
-      <p class="case-thesis rv">사람이 매번 확인하던 일을 파이프라인과 스크립트로 옮겼다.</p>
-      <dl>
-        <dt class="rv">문제</dt>
-        <dd class="rv">한 팀의 <code>dev</code> tip이 깨지면 전 팀 배포가 막혔다 — 통합 빌드 전면 차단이
-          <span class="m">하루 2회</span>. 타 팀 브랜치 상태를 사람이 확인하고 배포를 조율하고 있었다.</dd>
-        <dt class="rv">접근</dt>
-        <dd class="rv">소스 핀으로 결합을 끊었다 — 트리거한 솔루션만 브랜치 최신, 나머지는 마지막 성공 커밋으로 고정.
-          파이프라인 로직을 검증 가능한 POSIX 셸로 분리해 <span class="m">특성화 테스트 65건</span>으로 고정하고,
-          커밋 1개로 되돌릴 수 있는 킬 스위치를 함께 설계했다.</dd>
-        <dt class="rv">자동화</dt>
-        <dd class="rv">실패 사실만 알리던 CI 리포트를, SonarQube Web API로 깨진 품질 게이트 조건과 신규 이슈를
-          조회해 MR 댓글에 표로 붙이도록 바꿨다. 초안이던 에러 키워드 매칭이 실제 실패 로그
-          <span class="m">4종</span>(build·lint·e2e·coverage)에서 새는 것을 확인하고 러너 구간 절단 방식으로 재설계.</dd>
-        <dt class="rv">결과</dt>
-        <dd class="rv">통합 빌드 전면 차단 <span class="m">하루 2회 → 0회</span>.
-          <span class="q">사람이 기억하던 것을 파이프라인이 기억하게 만드는 것까지가 조치다.</span></dd>
-        <dt class="rv">스택</dt>
-        <dd class="tags rv"><span>Jenkins</span><span>GitLab CI</span><span>Docker</span><span>POSIX Shell</span><span>SonarQube API</span><span>Module Federation</span></dd>
-      </dl>
-      <details class="deep rv">
-        <summary>자세히 — 3일 멈춘 배포와, 사람이 하던 확인을 옮긴 자리</summary>
-        <div class="deep-body">
-          <div>
-            <h3>타 팀 변경으로 3일 멈춘 배포</h3>
-            <ul>
-              <li>타 팀 서브모듈이 트리거한 빌드만 전부 실패했다 — 마지막 성공 커밋 기준 first-parent 이분탐색으로 원인을 특정: 타 팀이 추가한 <code>postinstall</code>이 매니페스트만 복사하는 Docker base 스테이지에서 자기 스크립트를 못 찾고 죽는다</li>
-              <li>증상 경로를 막는 대신 빌드 레이어 전제를 바로잡아 <span class="m">당시 서브모듈 4개</span> 전체의 재발을 차단. "스크립트 디렉터리 복사" 대안은 캐시 무효화를 근거로 기각하고 트레이드오프를 남겼다</li>
-              <li>사고를 재현하지 못하면 스스로 실패하는 회귀 테스트를 함께 남겨, 검증이 조용히 썩지 않게 설계</li>
-            </ul>
-          </div>
-          <div>
-            <h3>사람이 하던 확인을 옮긴 자리</h3>
-            <ul>
-              <li><strong>서비스 상태 수동 확인 → 헬스체크.</strong> 호스트 1대·점검 항목 9개 규모에 맞는 최소 구성(cron + 셸 + 상태 변화 시에만 알림)을 택하고, 정상·실패·접속불가 <span class="m">3경로</span>를 직접 주입해 확인</li>
-              <li><strong>자기 판정의 철회.</strong> 사내 위키에 직접 게시한 "서비스 자동 기동 미등록" 판정 <span class="m">3건</span>이 조사 방법 결함에 의한 오진임을 스스로 발견해 철회하고, 오진 과정 자체를 재사용 가능한 판정 절차로 남겼다</li>
-              <li><strong>subtree 전환으로 끊긴 blame 복구.</strong> 근본 원인을 계보 단절로 규명하고 히스토리 재작성 없이 <code>git replace --graft</code>로 복구 — 원격 저장소 <span class="m">5개</span> 재동기화 비용 없이 코드 소유권 추적성 회복</li>
-              <li><strong>ESLint 커스텀 규칙.</strong> 팀 컨벤션을 규칙으로 자동화해 형식적 지적을 리뷰에서 제거</li>
-            </ul>
-          </div>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Performance · CI Pipeline</span></div>
-      <div class="case-stat"><span class="case-stat-num">4.0배</span><span class="case-stat-lbl">파이프라인 단축</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">CI 636초 → 158초 — 채택한 조치만큼 철회한 조치가 산출물</h2>
-      <p class="case-thesis rv">잡을 빠르게 만드는 것과 파이프라인을 빠르게 만드는 것은 다른 문제였다.</p>
-      <dl>
-        <dt class="rv">규명</dt>
-        <dd class="rv">정적분석 350초 중 <span class="m">269초</span>가 분석이 아니라 파일 트리 순회 —
-          pnpm 심볼릭 링크가 실파일 7.5만 개를 33만 경로로 부풀리고 있었다.
-          CPU를 두 배로 늘려도 총시간이 그대로인 원인을 스케줄링(큐잉 76초 + 스테이지 직렬화 82초)으로
-          특정해 사장시간 <span class="m">82초 → 3초</span>.</dd>
-        <dt class="rv">규율</dt>
-        <dd class="rv">직접 넣은 조치 1건을 실측으로 철회하고, 다른 1건은 산술이 반대임을 확인해 착수 전에 기각. 절감폭 −68%짜리 안은 "이후 모든 테스트가
-          실행 순서를 의식해야 하는 영구 부채"라는 이유로 의도적 보류. 대조군 표준편차가 목표 효과를
-          압도하자 "측정 불가"를 계산으로 판정하고 중단.
-          <span class="q">좋은 수치가 항상 채택 근거는 아니다.</span></dd>
-        <dt class="rv">결과</dt>
-        <dd class="rv">파이프라인 <span class="m">636초 → 158초(4.0배)</span>, 정적분석 잡 <span class="m">350초 → 80초(4.4배)</span>.</dd>
-      </dl>
-      <details class="deep rv">
-        <summary>자세히 — 병목별 측정 분해와 철회 기록</summary>
-        <div class="deep-body">
-          <div>
-            <h3>병목별 분해</h3>
-            <div class="tbl-wrap">
-              <table>
-                <thead><tr><th>병목</th><th>원인 (실측)</th><th>조치</th><th>효과</th></tr></thead>
-                <tbody>
-                  <tr><td>정적분석 스캔</td><td>제외 설정이 분석 대상에서만 빼고 순회 자체는 막지 않음 — pnpm 심볼릭 링크가 실파일 <span class="m">7.5만 개</span>를 <span class="m">33만 경로</span>로 부풀린다</td><td>스캔 루트를 실제 대상만 열거 (순회 → 약 2.8만 경로)</td><td class="fx">350 → 80초</td></tr>
-                  <tr><td>캐시 아카이빙</td><td>4개 잡이 동일한 2.5GB 캐시를 각각 push</td><td>쓰기를 임계 경로 밖 잡으로 한정</td><td class="fx">잡당 −35~39초</td></tr>
-                  <tr><td>테스트 환경</td><td>전역 jsdom 설정이 파일 단위 환경 선언과 충돌 — DOM 불필요한 167개 파일이 비용 지불</td><td>기본값 반전 + 누락 독블록 6개 보강 (전수 실행으로 확인)</td><td class="fx">91 → 59초</td></tr>
-                  <tr><td>러너 자원</td><td>호스트 14코어 중 4개만 VM에 할당</td><td>VM 8코어로 확장 (공용 머신이라 메모리는 불변)</td><td class="fx">vitest 124 → 58초</td></tr>
-                  <tr><td>스케줄링</td><td>슬롯 부족 76초 큐잉(queued_duration으로 확인) + 의존 없는 잡의 스테이지 직렬화 82초</td><td>concurrent 확장 + needs: []</td><td class="fx">사장 82 → 3초</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div>
-            <h3>철회·보류 기록</h3>
-            <ul>
-              <li><strong>pnpm store 이전 — 폐기.</strong> 정적분석은 목표대로 빨라졌지만 테스트 잡이 <span class="m">165 → 241초</span>로 악화 — 매 잡 1,256개 패키지 재다운로드가 디스크를 처닝해 테스트 전 구간을 1.7배 늦춤</li>
-              <li><strong>node_modules 캐시 제거 — 착수 전 보류.</strong> restore −6초 대비 install +10~20초로 산술이 반대</li>
-              <li><strong>테스트 격리 해제(−68%) — 의도적 보류.</strong> 깨지는 18개 파일의 원인을 모듈 레지스트리 재사용 하나로 수렴시킨 뒤, 비용이 코드가 아니라 이후 모든 테스트가 실행 순서를 의식해야 하는 영구 부채임을 밝힘</li>
-              <li><strong>워커 풀 threads 전환 — 되돌림.</strong> 잡은 빨라졌지만 <code>web-worker</code>가 <code>workerData</code> 존재만으로 자신을 워커로 오판해 로컬은 통과하고 CI만 깨졌다. 원인을 규명한 뒤 격리를 되찾기 위해 forks로 복귀 — 이 파이프라인에서 "로컬 통과·CI 실패"가 나온 두 번째 경로다</li>
-              <li><strong>후속 안 CI 검증 — 측정 불가 판정.</strong> 대조군 표준편차 35초가 목표 효과 15초를 압도, 검정력 80%에 한 쪽당 80회 이상 필요함을 계산하고 중단. 대신 분산 자체(같은 잡이 2.3배 흔들림)가 러너 경합이라는 별개 문제임을 분리 기록</li>
-            </ul>
-          </div>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Architecture · Dependency Graph</span></div>
-      <div class="case-stat"><span class="case-stat-num">195 → 3</span><span class="case-stat-lbl">순환 의존</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">리포트를 받아 적지 않고 원본 데이터를 코드와 대조했다</h2>
-      <p class="case-thesis rv">「잠재결함 928건」이라는 정적분석 리포트에서 먼저 규명한 것은 도구의 측정 범위 결함이었다.</p>
-      <dl>
-        <dt class="rv">규명</dt>
-        <dd class="rv">분석 도구가 Vue SFC <span class="m">251개</span>(Understand 리포트 기준, 화면 계층 전부)를 한 건도 읽지 않았고
-          alias import를 해석하지 못한다는 측정 범위 결함을 리포트 원본 데이터 파싱으로 규명.
-          「미사용 함수」 <span class="m">1,320건</span> 중 표본 10파일에서 진짜는 <span class="m">1건</span>,
-          보안 경고 <span class="m">131건</span>의 실질 취약점은 <span class="m">0건</span>이었다.</dd>
-        <dt class="rv">조치</dt>
-        <dd class="rv">실제 조치 대상만 P0~P3로 추려 에픽 1건 + <span class="m">티켓 14건</span>으로 재구성.
-          라우터 순환을 끊는 내비게이션 late-binding 서비스를 도입하고, 계층 역전을 해소하고,
-          경계 ESLint 규칙이 루트 파일로 새던 우회 구멍을 막았다.</dd>
-        <dt class="rv">결과</dt>
-        <dd class="rv">벤더와 동일한 산식 기준으로 순환 의존 <span class="m">195건 → 3건</span>,
-          기술부채비율 <span class="m">3.84% → 3.02%</span>. 남은 3건은 Module Federation으로 타 팀 앱에
-          노출된 상태 미러 계약이라 의도한 잔여분으로 기록했다.
-          <span class="q">받은 결론이 아니라 원본 데이터가 판정 근거다.</span></dd>
-        <dt class="rv">스택</dt>
-        <dd class="tags rv"><span>dependency-cruiser</span><span>SonarQube</span><span>TypeScript AST</span><span>ESLint</span></dd>
-      </dl>
-      <details class="deep rv">
-        <summary>자세히 — 게이트 설계 근거와 벤더 산식 역산</summary>
-        <div class="deep-body">
-          <div>
-            <h3>재발 방지 게이트를 known-violations로 고른 이유</h3>
-            <ul>
-              <li><strong>숫자 상한은 통과한다.</strong> 하나 고치고 하나 새로 만들면 총계가 같아 게이트가 열린다</li>
-              <li><strong>경로 정규식 예외는 과잉 면제된다.</strong> 의도한 순환 하나를 빼주려던 예외가 그 파일이 낀 다른 순환까지 통째로 면제한다. 그래서 순환 경로 자체를 기억하는 known-violations 방식을 골랐다</li>
-              <li><strong>게이트도 검증 대상이다.</strong> 새 순환을 실제로 잡는지 프로브를 심어 확인했다 — 예외로 등록된 파일이 낀 새 순환도 잡힌다. 기존 lint 잡에 한 줄로 붙여 파이프라인 비용 증가를 <span class="m">15초</span>로 묶었다(별도 잡은 install·캐시로 35~40초를 더 낸다)</li>
-            </ul>
-          </div>
-          <div>
-            <h3>번들 산출물 실측으로 리팩터를 착수 전에 기각했다</h3>
-            <ul>
-              <li>host 앱의 barrel(<code>index.ts</code>) <span class="m">233개</span> 전면 정리 요구에 대해, tsconfig paths를 해석하는 정적 분석 스크립트로 barrel 경유 import <span class="m">735건</span>을 계량화하고 <span class="m">636건(387파일)</span>을 자동 치환하는 코드모드를 작성해 A/B 빌드를 <span class="m">3회씩</span> 반복 측정</li>
-              <li>결과는 반대였다 — 번들 크기가 오히려 <span class="m">0.07% 증가</span>하고 청크가 <span class="m">169 → 172개</span>로 파편화. Rollup이 ESM 재수출을 이미 tree-shake하므로 barrel 자체는 번들 비용이 아니고, 제거 시 청크 파편화가 Module Federation 환경에서 오히려 손해다</li>
-              <li>실제 비용이 중첩 barrel <span class="m">23개</span>(2홉 이상 import <span class="m">76건</span>의 원인 전부)에 집중됨을 규명해 정리 범위를 <span class="m">233 → 23개</span>로 축소. 코드모드까지 만들어 놓고 데이터를 근거로 쓰지 않는 것도 결과다</li>
-            </ul>
-          </div>
-          <div>
-            <h3>벤더 산식을 역산해 다시 측정했다</h3>
-            <ul>
-              <li>외부 벤더의 기술부채 등급 산식을 리포트 데이터만으로 역산해 TypeScript AST 기반 자체 재측정 파이프라인을 구축</li>
-              <li>벤더 리포트가 Vue SFC <span class="m">271개</span>(벤더 등급 리포트 기준, 전체 LOC의 <span class="m">21%</span>)를 누락했음을 입증</li>
-              <li>벤더와 동일한 산식으로 다시 측정한 기준에서 순환참조 <span class="m">195 → 3건</span>, 기술부채비율 <span class="m">3.84% → 3.02%</span>. 자체 측정 파이프라인은 벤더가 못 읽던 alias import까지 해석하므로 모집단이 다르다 — 대외 수치는 벤더 산식으로 통일한다</li>
-            </ul>
-          </div>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Test Infrastructure · Storybook</span></div>
-      <div class="case-stat"><span class="case-stat-num">264장</span><span class="case-stat-lbl">8테마 비주얼 회귀 baseline</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">Storybook을 보여주는 도구에서 막아주는 게이트로</h2>
-      <p class="case-thesis rv"><code>storybook build</code>가 "번들이 만들어지는가"만 보고 스토리 런타임 실패를 통과시키던 구멍을 막았다.</p>
-      <dl>
-        <dt class="rv">문제</dt>
-        <dd class="rv">Storybook 두 벌 중 하나는 CI 검증도 배포도 없었고, <code>storybook build</code>는
-          번들 생성만 확인해 스토리 런타임 실패를 통과시켰다. 조사 중 공통 컴포넌트 패키지 테스트
-          <span class="m">23개</span>가 CI에서 한 번도 돌지 않고 있었다는 사실도 발견했다 —
-          전 잡이 host만 <code>--filter</code>하고 있었다.</dd>
-        <dt class="rv">접근</dt>
-        <dd class="rv">중복 Storybook 한 벌을 철거하고(<span class="m">1,370줄</span>) 설정만 있고 무동작인
-          죽은 의존성 <span class="m">3종</span>을 제거했다. 렌더 스모크는
-          portable stories(<code>composeStories</code>)로 전 스토리를 jsdom에 실제 마운트한다 —
-          권장 경로 <code>addon-vitest</code>는 CI에 브라우저 인프라를 요구해 배제했다.
-          비주얼 회귀는 솔루션 <span class="m">4종</span> × 라이트/다크 <span class="m">8테마</span>에서
-          컴포넌트 <span class="m">17개</span> 대표 샷 <span class="m">136장</span>으로 시작해 현재
-          <span class="m">264장</span>까지 늘리고, 리눅스 컨테이너 baseline으로 고정했다.</dd>
-        <dt class="rv">검증</dt>
-        <dd class="rv">게이트가 실제로 무는지 역방향으로 확인했다 — 스토리를 고의로 throw 시켜 exit=1,
-          스킨 CSS 색 <span class="m">294개</span>를 치환해 정확히 해당 조합 <span class="m">17장</span>만
-          실패하고 나머지는 전부 통과함을 확인. 로컬 macOS에서는 안 드러나는 IPv6 바인딩 버그
-          (<code>vite preview</code>가 <code>::1</code>에만 붙어 CI 컨테이너에서 타임아웃)도 사전에 검출했다.
-          baseline 갱신 절차를 문서로 고정해 "스킨을 의도적으로 바꾸면 잡이 상시 빨간불"이 되는
-          방치 경로를 차단했다.</dd>
-        <dt class="rv">결과</dt>
-        <dd class="rv">공통 컴포넌트 패키지 CI 검증 <span class="m">0 → 전량</span>,
-          비주얼 회귀 <span class="m">264장</span>.</dd>
-        <dt class="rv">스택</dt>
-        <dd class="tags rv"><span>Storybook</span><span>portable stories</span><span>Vitest</span><span>jsdom</span><span>GitLab CI</span></dd>
-      </dl>
-      <details class="deep rv">
-        <summary>자세히 — 배제한 권장 경로, 매니저 브랜딩, 계약 구멍</summary>
-        <div class="deep-body">
-          <div>
-            <h3>왜 addon-vitest를 배제했나</h3>
-            <ul>
-              <li>권장 경로인 <code>@storybook/addon-vitest</code>는 browser mode와 Playwright를 요구한다 — 게이트 <span class="m">1개</span>를 위해 브라우저 런타임을 CI에 들이는 비용은 이 규모에서 과하다고 판단해 대체 경로를 택했다</li>
-              <li>같은 목적은 portable stories로 jsdom에서 달성했고, 브라우저 기반 E2E 실행 레이어는 별도 축으로 분리했다 — 판정의 전제가 규모이므로 규모가 달라지면 다시 평가한다</li>
-            </ul>
-          </div>
-          <div>
-            <h3>매니저 브랜딩과 사이드바 명명</h3>
-            <ul>
-              <li>색을 하드코딩하는 대신 디자인 토큰 JSON을 직접 해석했다 — 매니저는 esbuild 번들이라 Vite alias와 <code>?inline</code>을 쓸 수 없다</li>
-              <li>사이드바 명명을 디렉터리 미러로 규칙화했다</li>
-            </ul>
-          </div>
-          <div>
-            <h3>별건으로 분리한 계약 구멍</h3>
-            <p>토큰이 주입돼도 antd 기본색이 이기는 스킨 계약 구멍도 별건으로 특정했다.</p>
-          </div>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Test Infrastructure · Compiler Plugin</span></div>
-      <div class="case-stat"><span class="case-stat-num">70~85 인일</span><span class="case-stat-lbl">스스로 반증한 자기 결론</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">E2E 식별자 자동 부여 — 가장 자신 있던 결론을 스스로 반증했다</h2>
-      <p class="case-thesis rv">이미 발행한 문서를 정정하고 주입 축을 컴파일 타임으로 재설계. 남길 만한 것은 결과가 아니라 검증 과정이다.</p>
-      <dl>
-        <dt class="rv">반증</dt>
-        <dd class="rv">"호스트 1회 배선으로 타 팀 공수 70~85 인일 소거"라는 자기 결론을 적대적 검증으로 기각 —
-          런타임 정보로는 데이터 건수·권한·정렬에 흔들리지 않는 식별자를 만들 수 없다
-          (실측: 라우트당 동종 컴포넌트 26개 이상).</dd>
-        <dt class="rv">설계</dt>
-        <dd class="rv">Vue 컴파일러 <code>nodeTransform</code>으로 빌드 타임 주입. 템플릿 AST에서 업무 의미를
-          추출하는 <span class="m">9단계 폴백</span> + 위치 기반 스냅샷 병합으로 문구 수정이 테스트를
-          깨뜨리지 않게. 해결 안 되는 구간은 "해결했다" 대신 미보증 등급으로 정직하게 표기.</dd>
-        <dt class="rv">상태</dt>
-        <dd class="rv">Host 앱 범위로 설계·구현해 MR을 머지했으나 <span class="m">되돌렸고, 현재 운영에는 반영돼 있지 않다</span>.
-          검증 빌드 측정치는 보증 등급 요소 자동 라벨 도달률 <span class="m">83.2%</span>·식별자 충돌 <span class="m">0건</span>이지만
-          프로덕션 성과로 주장하지 않는다.
-          남은 것은 과정이다 — 플러그인 테스트가 프로덕션과 다른 컴파일 옵션으로 돌던 사각지대를 발견하고
-          빌드 산출물 스냅샷 대조 검증을 추가해 숨은 결함 <span class="m">3건</span>을 잡았다.</dd>
-      </dl>
-      <details class="deep rv">
-        <summary>자세히 — 반증의 근거와 설계 장치</summary>
-        <div class="deep-body">
-          <div>
-            <h3>반증의 근거</h3>
-            <ul>
-              <li>런타임 자동 ID의 소스 후보를 실측으로 차례로 기각 — 라벨 조합은 다국어·시트 동기화로 불안정, 대안으로 직접 제안한 i18n 키 파생도 키의 <span class="m">97.7%</span>가 한국어 원문 문장이라 문구 수정 시 키가 바뀌어 안정성이 동일함을 확인하고 자기 추천을 정정</li>
-              <li>중복 수가 데이터 건수·권한·정렬에 따라 실행 중 변동 — 원격 솔루션 라우트당 동종 컴포넌트 <span class="m">26개 이상</span> 실측</li>
-              <li>이미 발행한 문서를 즉시 정정 발행 — 결론이 틀렸으면 정정 기록을 남기는 것까지가 검증</li>
-            </ul>
-          </div>
-          <figure>
-            <svg viewBox="0 0 660 372" role="img" aria-label="템플릿 AST 노드에서 라벨 폴백 체인을 순서대로 시도해 업무 의미를 추출하고, 하나라도 맞으면 보증 등급 식별자를 부여하며, 전부 실패하면 미보증 등급으로 수기 보완 큐에 넘기는 구조">
-              <rect x="215" y="8" width="230" height="40" rx="4" fill="none" stroke="currentColor"/>
-              <text x="330" y="33" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">템플릿 AST 노드</text>
-              <line x1="330" y1="48" x2="330" y2="72" stroke="currentColor" marker-end="url(#ah2)"/>
-
-              <rect x="95" y="76" width="350" height="184" rx="4" fill="none" stroke="currentColor"/>
-              <text x="112" y="98" font-size="10.5" letter-spacing="1.4" fill="currentColor" opacity="0.62">FALLBACK CHAIN</text>
-
-              <text x="116" y="126" font-size="11.5" font-weight="700" style="fill: var(--accent)">1</text>
-              <text x="136" y="126" font-size="11.5" fill="currentColor">i18n 라벨</text>
-              <text x="116" y="152" font-size="11.5" font-weight="700" style="fill: var(--accent)">2</text>
-              <text x="136" y="152" font-size="11.5" fill="currentColor">aria-label</text>
-              <text x="116" y="178" font-size="11.5" font-weight="700" style="fill: var(--accent)">3</text>
-              <text x="136" y="178" font-size="11.5" fill="currentColor">v-model 경로</text>
-              <text x="116" y="204" font-size="11.5" font-weight="700" style="fill: var(--accent)">4</text>
-              <text x="136" y="204" font-size="11.5" fill="currentColor">이벤트 핸들러명</text>
-              <text x="116" y="230" font-size="11.5" font-weight="700" style="fill: var(--accent)">5</text>
-              <text x="136" y="230" font-size="11.5" fill="currentColor">아이콘명</text>
-
-              <line x1="300" y1="122" x2="470" y2="158" stroke="currentColor" opacity="0.4"/>
-              <line x1="300" y1="148" x2="470" y2="158" stroke="currentColor" opacity="0.4"/>
-              <line x1="300" y1="174" x2="470" y2="158" stroke="currentColor" opacity="0.4"/>
-              <line x1="300" y1="200" x2="470" y2="158" stroke="currentColor" opacity="0.4"/>
-              <line x1="300" y1="226" x2="470" y2="158" stroke="currentColor" opacity="0.4"/>
-              <text x="348" y="110" font-size="10.5" fill="currentColor" opacity="0.62">먼저 맞는 것 채택</text>
-
-              <rect x="472" y="132" width="180" height="52" rx="4" fill="none" style="stroke: var(--accent)"/>
-              <text x="562" y="154" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">보증 등급 식별자</text>
-              <text x="562" y="172" text-anchor="middle" font-size="11" style="fill: var(--accent)">검증 빌드 측정치</text>
-
-              <line x1="270" y1="260" x2="270" y2="298" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#ah2)"/>
-              <text x="284" y="282" font-size="10.5" fill="currentColor" opacity="0.62">전부 실패 (반복 렌더 구간)</text>
-              <rect x="95" y="300" width="350" height="52" rx="4" fill="none" stroke="currentColor" stroke-dasharray="4 4"/>
-              <text x="270" y="322" text-anchor="middle" font-size="11.5" fill="currentColor">미보증 등급으로 표기</text>
-              <text x="270" y="340" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.68">수기 보완 큐로 이관</text>
-
-              <defs>
-                <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
-                </marker>
-              </defs>
-            </svg>
-            <figcaption>라벨 폴백 체인 — 9단계 중 본문에 기재한 5단계. 하나라도 업무 의미를 추출하면 보증 등급 식별자를 부여하고, 전부 실패하는 구간은 해결한 척하지 않고 미보증 등급으로 남겨 수기 보완 큐에 넘긴다.</figcaption>
-          </figure>
-          <div>
-            <h3>설계 장치</h3>
-            <ul>
-              <li><strong>9단계 라벨 폴백</strong> — 템플릿 AST에서 i18n 라벨 → aria-label → v-model 경로 → 이벤트 핸들러명 → 아이콘명 순으로 업무 의미를 추출, i18n 사전을 한→영 슬러그 변환에 재활용해 사전 구축 비용 0</li>
-              <li><strong>위치 기반 스냅샷 병합</strong> — 슬롯(위치)을 키로 잡고 기존 ID를 유지해, 문구 수정이 E2E 로케이터를 조용히 깨뜨리는 경로를 구조적으로 차단</li>
-              <li><strong>1 노드 → N 인스턴스 대응</strong> — v-for는 :key 접미로 런타임 고유화, 다중 인스턴스 컴포넌트는 호출처가 접두를 내려주는 testid prop 계약을 설계(검증 빌드 기준 자식 30종·호출처 101곳)</li>
-              <li><strong>미보증 2등급 체계</strong> — 해결 안 되는 반복 렌더 구간은 "해결했다" 대신 미보증 등급으로 표기해 수기 보완 큐로 이관</li>
-            </ul>
-          </div>
-          <div>
-            <h3>검증</h3>
-            <ul>
-              <li>플러그인 단위 테스트가 프로덕션과 다른 컴파일 옵션(prefixIdentifiers off)으로 돌고 있음을 발견 — 전체 3,500여 건 그린 상태에서 실제 빌드에는 주입되지 않던 케이스를 빌드 산출물 덤프·스냅샷 대조로 적발·수정</li>
-              <li>검증 빌드에서 보증 등급 요소 자동 라벨 도달률 83.2%(완료 기준 80%) · ID 211개 충돌 0. 다만 이 MR은 되돌려졌고 소비처가 없어, 대체된 수기 작업 수는 주장하지 않는다</li>
-            </ul>
-          </div>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section class="case wide">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Selected Work</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">그 밖의 작업</h2>
-      <ul class="misc rv">
-        <li><strong>제품 화면 직접 구현.</strong> 플랫폼 작업과 병행해 제품 화면도 직접 만든다 — 실시간 모니터링(WebSocket)·서버 이벤트 스트리밍(SSE)·eCharts 대시보드</li>
-        <li><strong>통과하는 테스트 뒤에 숨은 결함 규명.</strong> 한 번도 동작한 적 없던 30초 타임아웃 안전망(setTimeout 콜백의 throw가 try/catch에 도달하지 못하는데 fake timer 특성으로 테스트는 통과), 로그아웃 무한 리로드 루프(HTTP-only 쿠키 + 세션 재검증 상태 불일치), 프로덕션 console·소스맵 유출(minifier 불일치로 이중 무력화된 설정. Sentry 업로드 경로에서 <code>.map</code> 삭제 후에도 <code>sourceMappingURL</code> 주석이 남아 소스맵 존재 힌트를 노출하던 것은 <code>hidden</code>으로 전환) — 수정 전 소스로 되돌려 신규 테스트가 전부 실패함을 확인하는 역방향 검증을 습관화</li>
-        <li><strong>사내 AI 개발 인프라 구축.</strong> 팀 공용 서버에 AI 게이트웨이 + 로컬 LLM 라우팅 환경을 구축. 계획서의 가용 메모리 전제(<span class="m">실측 237MB</span>)는 실행 전 감사로, 관리자 기본 비밀번호 사내망 노출은 실제 로그인으로 실증해 자격증명을 연결하기 전에 차단</li>
-        <li><strong>Vite 8(Rolldown/Oxc)·Vitest 4 마이그레이션.</strong> 마이그레이션 중 최상위 esbuild 옵션이 무시되고 Rolldown의 <code>dropConsole</code>이 <code>console.error</code>·<code>warn</code>까지 제거한다는 것을 확인해, 제거 대상을 선별하는 플러그인을 직접 작성. 앞서 이중으로 무력화돼 있던 프로덕션 console 제거 정책을 새 번들러에서도 유지했다</li>
-        <li><strong>i18n 동기화 무음 삭제 규명.</strong> 다국어 파이프라인이 수동 편집분을 경고 없이 삭제하는 구조적 결함을 규명 — 초기 관측치의 74%가 diff 오탐(줄 이동)임을 시트 덤프·로직 재현으로 걸러내 실제 영향을 5건으로 특정, 과거 동일 원인의 키 266개 소실 이력까지 추적</li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="case">
-    <div class="case-aside rv">
-      <div class="case-eyebrow"><span>Experience</span></div>
-    </div>
-    <div class="case-main">
-      <h2 class="rv">경력 · 교육</h2>
-      <dl>
-        <dt class="rv">경력</dt>
-        <dd class="rv"><span class="cv-role">오케스트로 · Frontend Engineer</span>
-          <span class="cv-meta">2023.09 ~ 현재</span>
-          <span class="cv-note">온프레미스 클라우드 관리 플랫폼(B2B 어드민) — 프론트엔드 플랫폼·빌드 아키텍처</span>
-          <span class="cv-note">[금융 도메인] KB IQ+ 레거시 시스템 개선(2023.10 ~ 2023.12) — KB 통합관리포털, ActiveX 제거·표준 웹 전환, JSP + Vue.js</span>
-          <div class="cv-item"><span class="cv-role">자이트론 · 자율주행 SW 개발팀 인턴</span>
-            <span class="cv-meta">2020.09 ~ 2020.12</span>
-            <span class="cv-note">모형차 기반 자율주행 SW 개발 — YOLO 기반 사람 트래킹, 자율주행 대회 베이스코드 제작 (Python · ROS · AutoWare)</span></div></dd>
-        <dt class="rv">교육</dt>
-        <dd class="rv">
-          <div class="cv-item"><span class="cv-role">삼성 청년 SW 아카데미(SSAFY) 8기</span>
-            <span class="cv-meta">2022.07 ~ 2023.06</span>
-            <span class="cv-note">1년 과정 수료 — 기본 6개월 + 심화 6개월, 팀 프로젝트 4건</span></div>
-          <div class="cv-item"><span class="cv-role">강남대학교 IoT전자공학과</span>
-            <span class="cv-meta">2014.03 ~ 2021.02</span>
-            <span class="cv-note">고용노동부장관상 수상(AI 스마트 양식 시스템 '만선') · 한국정보처리학회 논문 게재</span></div>
-        </dd>
-        <dt class="rv">자격</dt>
-        <dd class="rv"><span class="cv-role">SQLD</span>
-          <span class="cv-meta">SQL 개발자 · 2022.12</span></dd>
-      </dl>
-    </div>
-  </section>
-
-  <footer>
-    <div class="footer-label rv"><span>Contact</span></div>
-    <div>
-    <h2 class="rv">연락처</h2>
-    <div class="contact rv">
-      <div><span>GitHub</span><a href="https://github.com/oth54477" target="_blank" rel="noopener">github.com/oth54477</a></div>
-      <div><span>Email</span><a href="mailto:oth5447@naver.com">oth5447@naver.com</a></div>
-    </div>
-    </div>
-  </footer>
+  <p class="label">Contents</p>
+  <table class="map">
+    <thead><tr><th>주제</th><th>사례</th></tr></thead>
+    <tbody>
+      <tr><td>디자인 시스템 · 재사용 컴포넌트</td><td><span class="m">01</span> 공통 컴포넌트 시스템 — 21곳 단일화, 비주얼 회귀 게이트</td></tr>
+      <tr><td>모노레포 · 아키텍처 개선</td><td><span class="m">02</span> 모노레포 통합 빌드 · 순환 의존 195 → 3</td></tr>
+      <tr><td>성능 최적화</td><td><span class="m">03</span> 측정으로 고른 성능 개선 — 번들 A/B, CI 4.0배</td></tr>
+      <tr><td>운영 환경 이슈 트러블슈팅</td><td><span class="m">04</span> 로컬은 통과하고 운영에서만 깨지는 결함 7건</td></tr>
+      <tr><td>React · TypeScript 개발·운영</td><td><span class="m">05</span> React Host와 상태 설계 — 이종 번들러, RBAC 개편</td></tr>
+      <tr><td>모바일 웹 UI 인터랙션</td><td><span class="m">06</span> SOME — 제스처·무한 스크롤·PWA (SSAFY 팀 프로젝트)</td></tr>
+      <tr><td>AI 코딩 도구 · 팀 인프라</td><td><span class="m">07</span> AI 개발 도구·인프라</td></tr>
+    </tbody>
+  </table>
+</section>
 </div>
 
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">오태훈<small>Frontend Engineer</small></a>
+    <nav class="links" aria-label="주요 영역">
+      <a href="#metrics">지표</a>
+      <a href="#cases">사례</a>
+      <a href="#contact">연락</a>
+    </nav>
+    <a class="pill sm" href="/portfolio.pdf" download>PDF 받기</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="headline">
+    <p class="eyebrow">오태훈 · 프론트엔드 엔지니어 · 경력 3년 2개월</p>
+    <h1 class="headline" id="headline" data-q="3">21곳의 테이블을 하나로, <br>636초를 158초로.</h1>
+    <p class="lede">여러 팀이 각자 만든 프론트엔드 앱을 하나의 제품으로 묶는 플랫폼 계층과 공통 컴포넌트 라이브러리를 3년간 맡아 왔습니다. 성능·구조 개선은 측정한 뒤에 고릅니다.</p>
+    <div class="cta">
+      <a class="pill lg" href="/portfolio.pdf" download>포트폴리오 PDF 받기</a>
+      <a class="textlink" href="mailto:oth5447@naver.com">메일로 연락하기 <span class="chev" aria-hidden="true">›</span></a>
+    </div>
+    <div class="stackline" aria-label="주요 기술">
+      <span>React 18</span><span>Vue 3</span><span>TypeScript</span><span>Vite</span><span>Module Federation</span><span>pnpm 모노레포</span><span>Vitest</span>
+    </div>
+  </section>
+
+  <section class="chapters" id="metrics" aria-labelledby="metrics-h">
+    <div class="section-head wrap">
+      <h2 id="metrics-h">숫자 다섯 개.</h2>
+      <p>숫자마다 어떻게 쟀는지는 각 사례에 적었습니다.</p>
+    </div>
+    <div class="stack">
+      <article class="chapter" style="--i:0">
+        <span class="idx">01 / 05</span>
+        <h3 class="topic">공통 컴포넌트 단일 경로</h3>
+        <p class="figure" aria-label="21곳에서 1곳으로"><span class="from">21<span class="unit">곳</span></span><span class="arrow" aria-hidden="true">→</span><span><span class="num" data-from="21">1</span></span></p>
+        <p class="note">4개 앱에 흩어진 테이블 렌더 계층을 하나로. <br>레거시 순감 <b>1,271줄</b>.</p>
+        <a class="textlink" href="#case-01">사례 01 보기 <span class="chev" aria-hidden="true">›</span></a>
+      </article>
+      <article class="chapter" style="--i:1">
+        <span class="idx">02 / 05</span>
+        <h3 class="topic">모노레포 통합 빌드</h3>
+        <p class="figure" aria-label="파드 4개에서 1개로"><span class="from">4</span><span class="arrow" aria-hidden="true">→</span><span><span class="num" data-from="4">1</span><span class="unit">파드</span></span></p>
+        <p class="note">Host와 Remote 3종을 단일 nginx 이미지로. <br><b>고객사에 배포·운영 중</b>.</p>
+        <a class="textlink" href="#case-02">사례 02 보기 <span class="chev" aria-hidden="true">›</span></a>
+      </article>
+      <article class="chapter" style="--i:2">
+        <span class="idx">03 / 05</span>
+        <h3 class="topic">순환 의존 정리</h3>
+        <p class="figure" aria-label="195건에서 3건으로"><span class="from">195</span><span class="arrow" aria-hidden="true">→</span><span><span class="num" data-from="195">3</span></span></p>
+        <p class="note">순환 경로를 기억하는 known-violations 방식의 <br><b>재발 방지 CI 게이트</b>.</p>
+        <a class="textlink" href="#case-02">사례 02 보기 <span class="chev" aria-hidden="true">›</span></a>
+      </article>
+      <article class="chapter" style="--i:3">
+        <span class="idx">04 / 05</span>
+        <h3 class="topic">CI 파이프라인</h3>
+        <p class="figure" aria-label="636초에서 158초로"><span class="from">636</span><span class="arrow" aria-hidden="true">→</span><span><span class="num" data-from="636">158</span><span class="unit">초</span></span></p>
+        <p class="note">병목을 하나씩 실측으로 분해해 <br><b>4.0배 단축</b>.</p>
+        <a class="textlink" href="#case-03">사례 03 보기 <span class="chev" aria-hidden="true">›</span></a>
+      </article>
+      <article class="chapter" style="--i:4">
+        <span class="idx">05 / 05</span>
+        <h3 class="topic">@module-federation/vite</h3>
+        <p class="figure mono" aria-label="버전 1.20.3"><span>v1.20.3</span></p>
+        <p class="note">빌드는 성공하고 부팅에서 죽던 결함을 고친 <br><b>upstream PR 머지·릴리스</b>.</p>
+        <a class="textlink" href="#case-04">사례 04 보기 <span class="chev" aria-hidden="true">›</span></a>
+      </article>
+    </div>
+  </section>
+
+  <section class="cases" id="cases" aria-labelledby="cases-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="cases-h">사례 일곱 개.</h2>
+        <p>각 사례는 문제, 설계, 결과 순서로 읽힙니다.</p>
+      </div>
+
+      <div class="group">
+        <div class="item" id="case-01" data-open>
+          <button class="row" type="button" id="h01" aria-expanded="true" aria-controls="p01">
+            <span class="n">01</span>
+            <span class="t"><em>디자인 시스템 · 재사용 컴포넌트</em><strong>공통 컴포넌트 시스템 — 21곳 단일화, 비주얼 회귀 게이트</strong></span>
+            <span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          </button>
+          <div class="panel" id="p01" role="region" aria-labelledby="h01"><div class="panel-in">
+<section class="case">
+  <div class="case-head">
+    <div>
+      <div class="case-no">01<span class="jd">디자인 시스템 · 재사용 컴포넌트</span></div>
+      <h2>공통 컴포넌트는 옛 경로를 지운 시점에 완성된다</h2>
+      <p class="thesis">4개 앱에 흩어진 테이블 렌더 계층을 하나의 컴포넌트 시스템으로 옮기고, 변경이 화면을 깨면 CI가 먼저 막게 했다.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num">−1,271</div><div class="lbl">레거시 순감(줄)</div></div>
+      <div class="stat"><div class="num">264</div><div class="lbl">비주얼 회귀(장)</div></div>
+    </div>
+  </div>
+
+  <dl class="pa">
+    <div><dt>문제</dt><dd>4개 앱이 테이블·그리드를 각자 구현해 기능 하나를 넣을 때마다 네 번 고쳐야 했다. 레거시 렌더 계층은 <span class="m">21곳</span>의 화면에 깊게 결합돼 있어,
+      한 번에 바꾸면 Vue attribute fallthrough 대상이 옮겨 가는 식의 런타임 부작용이 생길 수 있었다.</dd></div>
+    <div><dt>설계</dt><dd>빅뱅 재작성 대신 <strong>Strangler 점진 전환</strong>을 택했다. 컬럼 정의·다중 정렬·복합 필터·페이지네이션을 타입으로 추론하는
+      <strong>TypeScript 제네릭 데이터 그리드</strong>를 만들고, 소비처마다 특성화 테스트로 기존 동작을 먼저 고정한 뒤 교체했다.</dd></div>
+    <div><dt>결과</dt><dd>소비처 <span class="m">21곳</span> 전환을 끝까지 마치고 feature flag와 레거시 경로를 철거했다(<span class="m">순감 1,271줄</span>, 핵심 컴포넌트 <span class="m">658 → 437줄</span>).
+      <span class="q">새 경로를 켠 것이 아니라 옛 경로가 사라진 것이 완료 기준이다.</span></dd></div>
+  </dl>
+
+  <div class="grid2">
+    <div class="sub box">
+      <h3><span class="k">A</span>디자인 시스템 규칙도 실측으로 정했다</h3>
+      <ul>
+        <li><strong>3계층 스타일 계약 분석</strong> — 강제 적용 규칙이 오히려 인라인 스타일·<code>!important</code> 우회를 고착시킨다는 것을 데이터로 보이고, 래퍼 API 표현력 확보를 선행 조건으로 분리해 도입 순서를 다시 짰다.</li>
+        <li><strong>죽은 공개 API 규명</strong> — '완료'로 닫힌 기능이 prop 배선 누락으로 어떤 조합에서도 동작하지 않았다. "필터바가 있으면 필터바가, 없으면 셸이 그린다"는 규칙으로 근본 수정하고 자매 컴포넌트에도 같은 규칙을 적용했다.</li>
+        <li><strong>라이브러리 상호작용 버그</strong> — ant-design-vue가 <code>scroll.x</code> 설정 시 측정용 행을 tbody 첫 자식으로 넣어 SortableJS의 <code>oldIndex</code>가 밀리는 문제를 소스 대조로 규명했다.</li>
+      </ul>
+    </div>
+    <div class="sub box">
+      <h3><span class="k">B</span>변경이 화면을 깨면 CI가 먼저 안다</h3>
+      <ul>
+        <li><strong>렌더 스모크</strong> — <code>storybook build</code>는 번들 생성만 확인했다. portable stories로 <strong>전 스토리를 실제 마운트</strong>해 런타임 실패를 잡는다.</li>
+        <li><strong>비주얼 회귀</strong> — 솔루션 <span class="m">4종</span> × 라이트/다크 <span class="m">8테마</span>, <span class="m">136장</span>에서 시작해 <span class="m">264장</span>. 리눅스 컨테이너 baseline으로 고정했다.</li>
+        <li><strong>게이트가 정말 무는지 확인</strong> — 스킨 색 <span class="m">294개</span>를 바꾸자 정확히 해당 조합 <span class="m">17장</span>만 실패했다.</li>
+        <li><strong>돌지 않던 테스트</strong> — 공통 컴포넌트 패키지 테스트 <span class="m">23개</span>가 CI에서 한 번도 실행되지 않던 것을 찾아 전량 실행으로 바꿨다.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tags"><span>Vue 3</span><span>TypeScript 제네릭</span><span>Storybook</span><span>Vitest</span><span>ant-design-vue</span><span>Strangler</span></div>
+</section>
+          </div></div>
+        </div>
+
+        <div class="item" id="case-02">
+          <button class="row" type="button" id="h02" aria-expanded="false" aria-controls="p02"><span class="n">02</span><span class="t"><em>모노레포 · 아키텍처 개선</em><strong>모노레포 통합 빌드 · 순환 의존 195 → 3</strong></span><span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></button>
+          <div class="panel" id="p02" role="region" aria-labelledby="h02"><div class="panel-in">
+<section class="case">
+  <div class="case-head">
+    <div>
+      <div class="case-no">02<span class="jd">모노레포 · 아키텍처 개선</span></div>
+      <h2>배포 단위는 하나로 합치고, 팀의 독립 개발은 남겼다</h2>
+      <p class="thesis">아키텍처는 유행이 아니라 조직의 배포 빈도로 고른다. 운영 데이터로 비용을 재고 구조를 다시 그렸다.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num">4<span class="ar">→</span>1</div><div class="lbl">배포 파드</div></div>
+      <div class="stat"><div class="num">195<span class="ar">→</span>3</div><div class="lbl">순환 의존</div></div>
+    </div>
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 700 190" role="img" aria-label="통합 전에는 Host와 Remote 3개가 각자 파드로 배포됐고, 통합 후에는 모노레포에서 한 번에 빌드해 단일 nginx 이미지와 파드 하나로 배포한다. 모듈은 여전히 런타임 Module Federation으로 연결된다">
+      <text x="10" y="16" font-size="11" font-weight="700" fill="currentColor">Before — 앱별 독립 파드</text>
+      <g font-size="10.5" fill="currentColor">
+        <rect x="10" y="30" width="120" height="40" rx="3" fill="none" stroke="currentColor"/><text x="70" y="55" text-anchor="middle">Host 파드</text>
+        <rect x="140" y="30" width="120" height="40" rx="3" fill="none" stroke="currentColor"/><text x="200" y="55" text-anchor="middle">Remote A 파드</text>
+        <rect x="10" y="80" width="120" height="40" rx="3" fill="none" stroke="currentColor"/><text x="70" y="105" text-anchor="middle">Remote B 파드</text>
+        <rect x="140" y="80" width="120" height="40" rx="3" fill="none" stroke="currentColor"/><text x="200" y="105" text-anchor="middle">Remote C 파드</text>
+      </g>
+      <text x="10" y="142" font-size="9.5" fill="#55524b">상주 파드 4 · 공통 컴포넌트 4중 중복</text>
+      <text x="10" y="157" font-size="9.5" fill="#55524b">월 2~3건 런타임 통합 장애</text>
+      <path d="M290 75 L340 75" stroke="#a15c00" stroke-width="2" marker-end="url(#a2)"/>
+      <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a15c00"/></marker></defs>
+      <text x="370" y="16" font-size="11" font-weight="700" fill="currentColor">After — 모노레포 통합 빌드</text>
+      <rect x="370" y="28" width="320" height="104" rx="4" fill="rgba(161,92,0,0.07)" stroke="#a15c00"/>
+      <text x="382" y="45" font-size="9.5" fill="#a15c00" font-weight="700">단일 nginx 이미지 · 파드 1</text>
+      <g font-size="10" fill="currentColor">
+        <rect x="382" y="56" width="68" height="30" rx="3" fill="#fff" stroke="currentColor"/><text x="416" y="75" text-anchor="middle">Host</text>
+        <rect x="458" y="56" width="68" height="30" rx="3" fill="#fff" stroke="currentColor"/><text x="492" y="75" text-anchor="middle">Remote A</text>
+        <rect x="534" y="56" width="68" height="30" rx="3" fill="#fff" stroke="currentColor"/><text x="568" y="75" text-anchor="middle">Remote B</text>
+        <rect x="610" y="56" width="68" height="30" rx="3" fill="#fff" stroke="currentColor"/><text x="644" y="75" text-anchor="middle">Remote C</text>
+      </g>
+      <line x1="416" y1="96" x2="644" y2="96" stroke="currentColor" stroke-dasharray="3 3"/>
+      <text x="530" y="118" text-anchor="middle" font-size="9.5" fill="currentColor">모듈 통합은 그대로 런타임 Module Federation</text>
+      <text x="370" y="150" font-size="9.5" fill="#55524b">각 팀의 저장소·독립 개발 흐름은 유지 · 바뀐 것은 배포 단위</text>
+      <text x="370" y="165" font-size="9.5" fill="#55524b">같은 모노레포 위에서 솔루션 공통 디자인 시스템 개발 중</text>
+    </svg>
+    <figcaption>통합 빌드 아키텍처 — 2026년 6~7월 구현, 고객사 환경에 배포·운영 중.</figcaption>
+  </figure>
+
+  <dl class="pa">
+    <div><dt>판단</dt><dd>런타임 통합만으로 운영한 첫 6개월의 비용(상주 파드 <span class="m">4개</span>, 공통 컴포넌트 <span class="m">4중</span> 중복, 월 <span class="m">2~3건</span> 통합 장애)을 운영 모니터링 데이터로 정량화했다.
+      마이크로 프론트엔드는 독립 배포를 자주 하는 조직에서 값을 낸다. 고객사 데이터센터에 설치하는 저빈도 배포 모델에서는 통합 빌드가 낫다고 결론 내리고 사내 표준으로 문서화했다.</dd></div>
+    <div><dt>조치</dt><dd>모노레포를 도입해 Remote 3종 + Host를 한 번에 빌드하고 산출물 전부를 <strong>단일 nginx 이미지</strong>에 실었다.
+      한 팀의 <code>dev</code>가 깨지면 전 팀 배포가 막히던 결합은 <strong>소스 핀</strong>(트리거한 솔루션만 최신, 나머지는 마지막 성공 커밋)으로 끊어
+      통합 빌드 전면 차단을 <span class="m">하루 2회 → 0회</span>로 없앴다. 파이프라인 로직은 POSIX 셸로 분리해 특성화 테스트 <span class="m">65건</span>으로 고정하고 커밋 1개로 되돌릴 킬 스위치를 두었다.</dd></div>
+  </dl>
+
+  <div class="sub">
+    <h3><span class="k">+</span>순환 의존 195 → 3 — 리포트를 받아 적지 않고 원본 데이터를 코드와 대조했다</h3>
+    <ul>
+      <li>사내 품질팀의 정적분석 리포트(잠재결함 <span class="m">928건</span>)를 파싱해 보니, 분석 도구가 Vue SFC <span class="m">251개</span>(화면 계층 전부)를 한 건도 읽지 않았고 alias import를 해석하지 못했다. 「미사용 함수」 1,320건 중 표본 10파일에서 진짜는 1건이었다.</li>
+      <li>실제 조치 대상만 에픽 1건 + 티켓 <span class="m">14건</span>으로 재구성했다. 라우터 순환을 끊는 <strong>내비게이션 late-binding 서비스</strong>를 도입하고 계층 역전을 해소했다.</li>
+      <li>재발 방지 게이트는 숫자 상한(하나 고치고 하나 만들면 통과)이 아니라 <strong>순환 경로를 기억하는 known-violations 방식</strong>으로 설계하고, 기존 lint 잡에 붙여 비용 증가를 <span class="m">15초</span>로 묶었다.</li>
+      <li>벤더 산식을 역산해 TypeScript AST로 다시 측정한 기준에서 순환 의존 <span class="m">195 → 3건</span>, 기술부채비율 <span class="m">3.84% → 3.02%</span>.</li>
+    </ul>
+  </div>
+  <div class="tags"><span>pnpm 모노레포</span><span>Module Federation</span><span>Docker</span><span>Kubernetes</span><span>nginx</span><span>dependency-cruiser</span><span>ESLint</span></div>
+</section>
+</div></div>
+        </div>
+        <div class="item" id="case-03">
+          <button class="row" type="button" id="h03" aria-expanded="false" aria-controls="p03"><span class="n">03</span><span class="t"><em>성능 최적화</em><strong>측정으로 고른 성능 개선 — 번들 A/B, CI 4.0배</strong></span><span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></button>
+          <div class="panel" id="p03" role="region" aria-labelledby="h03"><div class="panel-in">
+<section class="case">
+  <div class="case-head">
+    <div>
+      <div class="case-no">03<span class="jd">성능 최적화</span></div>
+      <h2>성능 개선은 재고 나서 고른다 — 기각한 안도 결과다</h2>
+      <p class="thesis">좋아 보이는 수치보다 같은 조건의 A/B와 노이즈 범위가 먼저다. 채택한 조치만큼 철회·보류한 조치를 기록했다.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num">233<span class="ar">→</span>23</div><div class="lbl">정리 범위(barrel)</div></div>
+      <div class="stat"><div class="num">4.0×</div><div class="lbl">CI 단축</div></div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="k">A</span>번들 산출물을 재서 리팩터를 착수 전에 기각했다</h3>
+    <dl class="pa">
+      <div><dt>요구</dt><dd>Host 앱의 barrel(<code>index.ts</code>) <span class="m">233개</span>를 전부 정리하자는 요구가 있었다.</dd></div>
+      <div><dt>측정</dt><dd>tsconfig paths를 해석하는 분석 스크립트로 barrel 경유 import <span class="m">735건</span>을 계량하고, <span class="m">636건(387파일)</span>을 자동 치환하는 코드모드를 만들어 <strong>A/B 빌드를 3회씩</strong> 반복 측정했다.</dd></div>
+      <div><dt>판정</dt><dd>번들 크기는 오히려 <span class="m">+0.07%</span>, 청크는 <span class="m">169 → 172개</span>로 쪼개졌다. Rollup이 ESM 재수출을 이미 tree-shake하므로 barrel 자체는 번들 비용이 아니고,
+        청크 파편화는 런타임 로딩 요청만 늘린다. 실제 비용이 중첩 barrel <span class="m">23개</span>(2홉 이상 import 76건의 원인 전부)에 몰려 있음을 찾아 범위를 <span class="m">233 → 23개</span>로 줄였다.</dd></div>
+    </dl>
+  </div>
+
+  <div class="sub">
+    <h3><span class="k">B</span>CI 파이프라인 636초 → 158초 — 병목을 하나씩 분해했다</h3>
+    <figure>
+      <svg viewBox="0 0 700 64" role="img" aria-label="CI 파이프라인 총시간 636초에서 158초로 단축">
+        <text x="0" y="17" font-size="10" fill="currentColor">Before</text>
+        <rect x="56" y="6" width="600" height="16" rx="2" fill="#dcd7cc"/>
+        <text x="662" y="18" font-size="10" font-weight="700" fill="currentColor">636초</text>
+        <text x="0" y="49" font-size="10" fill="currentColor">After</text>
+        <rect x="56" y="38" width="149" height="16" rx="2" fill="#a15c00"/>
+        <text x="211" y="50" font-size="10" font-weight="700" fill="#a15c00">158초 (4.0배)</text>
+      </svg>
+    </figure>
+    <div class="tscroll"><table>
+      <thead><tr><th>병목</th><th>원인 (실측)</th><th>조치</th><th>효과</th></tr></thead>
+      <tbody>
+        <tr><td>정적분석 스캔</td><td>350초 중 269초가 분석이 아닌 파일 순회 — pnpm 심볼릭 링크가 실파일 7.5만 개를 33만 경로로 부풀림</td><td>스캔 루트 재정의</td><td class="n">350 → 80초</td></tr>
+        <tr><td>캐시 아카이빙</td><td>4개 잡이 같은 2.5GB 캐시를 각각 저장</td><td>쓰기를 임계 경로 밖 잡 하나로 한정</td><td class="n">잡당 −35~39초</td></tr>
+        <tr><td>테스트 환경</td><td>전역 jsdom 설정 때문에 DOM이 필요 없는 167개 파일까지 비용 지불</td><td>기본값 반전, 전수 실행으로 확인</td><td class="n">91 → 59초</td></tr>
+        <tr><td>스케줄링</td><td>CPU를 두 배로 늘려도 총시간 그대로 — 슬롯 부족 큐잉 76초 + 스테이지 직렬화 82초</td><td>동시 슬롯 2 → 4, <code>needs: []</code></td><td class="n">사장 82 → 3초</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="sub box">
+    <h3><span class="k">C</span>철회·보류도 근거로 남겼다</h3>
+    <ul>
+      <li><strong>pnpm store 이전 — 철회.</strong> 정적분석은 빨라졌지만 테스트 잡이 <span class="m">165 → 241초</span>로 나빠졌다.</li>
+      <li><strong>테스트 격리 해제(−68%) — 의도적 보류.</strong> 원인을 모듈 레지스트리 재사용 하나로 좁힌 뒤, 비용이 코드 수정이 아니라 이후 모든 테스트가 실행 순서를 의식해야 하는 영구 부채임을 밝혔다.</li>
+      <li><strong>후속 안 — 측정 불가 판정.</strong> 대조군 표준편차 <span class="m">35초</span>가 목표 효과 <span class="m">15초</span>를 압도해 한쪽당 80회 이상이 필요함을 계산하고 중단했다.</li>
+    </ul>
+  </div>
+  <div class="tags"><span>Vite</span><span>Rollup</span><span>Codemod</span><span>GitLab CI</span><span>Vitest</span></div>
+</section>
+</div></div>
+        </div>
+        <div class="item" id="case-04">
+          <button class="row" type="button" id="h04" aria-expanded="false" aria-controls="p04"><span class="n">04</span><span class="t"><em>운영 환경 이슈 트러블슈팅</em><strong>로컬은 통과하고 운영에서만 깨지는 결함 7건</strong></span><span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></button>
+          <div class="panel" id="p04" role="region" aria-labelledby="h04"><div class="panel-in">
+<section class="case">
+  <div class="case-head">
+    <div>
+      <div class="case-no">04<span class="jd">환경 이슈 트러블슈팅</span></div>
+      <h2>로컬은 통과하고 운영에서만 깨지는 결함을 산출물에서 잡는다</h2>
+      <p class="thesis">설정도 테스트도 "된다"고 말할 때, 실제로 배포되는 산출물을 열어 확인했다. 고친 뒤에는 수정 전으로 되돌려 테스트가 실패하는지까지 본다.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num">1일</div><div class="lbl">이슈 → upstream 릴리스</div></div>
+    </div>
+  </div>
+
+  <div class="issue"><div class="i">1</div><div><b>빌드는 성공하는데 배포하면 부팅 시점에 죽는다 — upstream에서 고쳤다</b>
+    <span class="sym"><code>eager: true</code> shared를 쓰면 프로덕션 산출물이 부팅 시 크래시했다. 빌드는 EXIT 0·경고 0이라 CI로는 원리적으로 못 잡는다.</span><br>
+    5개 버전 영향 매트릭스와 재현 필요조건 3가지로 <span class="m">파일 6개</span> 최소 재현을 만들고, 원인이 번들러가 아니라 플러그인의 정규식 후처리(값으로만 참조되는 import를 "호출이 없다"며 삭제)임을 산출물 수준에서 특정했다.
+    판정 기준을 "호출되는가"에서 "참조되는가"로 바꾼 PR이 머지돼 <span class="m">v1.20.3</span>에 반영됐다. 기존 이슈 0건이던 결함을 등록부터 릴리스까지 하루에 끝냈다.</div></div>
+
+  <div class="issue"><div class="i">2</div><div><b>30초 로딩 타임아웃 안전망이 한 번도 동작한 적 없었다</b>
+    <span class="sym">타임아웃이 나면 사용자가 스플래시 화면에 영구히 멈췄다.</span><br>
+    <code>setTimeout</code> 콜백 안의 <code>throw</code>는 별도 매크로태스크라 호출부 <code>try/catch</code>에 닿지 않는다. 기존 테스트는 fake timer가 콜백을 동기 호출하는 특성 때문에 오히려 통과하고 있었다.
+    throw를 핸들러 주입으로 바꾸고, 수정 전 소스로 되돌려 신규 테스트 <span class="m">7건</span>이 전부 실패하는지 확인했다(전체 3,293건 그린 유지).</div></div>
+
+  <div class="issue"><div class="i">3</div><div><b>로그아웃하면 무한 리로드 루프에 빠졌다</b>
+    <span class="sym">무효화 API 실패 + HTTP-only refresh 쿠키는 클라이언트에서 지울 수 없음 + 리다이렉트 후 세션 재검증이 겹친 상태 불일치였다.</span><br>
+    기존 sessionStorage 가드 패턴을 일반 로그아웃으로 넓혀 최소 변경으로 막고, 클라이언트가 풀 수 있는 부분(재검증 차단)과 백엔드만 풀 수 있는 부분(세션 무효화)을 나눠 올바른 소유자에게 넘겼다.</div></div>
+
+  <div class="issue"><div class="i">4</div><div><b>로컬은 통과하고 CI에서만 깨지는 빌드</b>
+    <span class="sym">플러그인이 의존 버전을 조회하는 경로가 패키지 매니저의 hoist 승자(설치 형태에 따라 달라지는 값)로 풀리고 있었다.</span><br>
+    컨테이너 없이 hoist 디렉터리만 조작해 CI 실패를 로컬에서 결정적으로 재현하고, 원인이 설치 형태에 달린 값이라는 것을 확정했다.</div></div>
+
+  <div class="issue"><div class="i">5</div><div><b>macOS에선 안 보이고 CI 컨테이너에서만 타임아웃</b>
+    <span class="sym"><code>vite preview</code>가 IPv6 <code>::1</code>에만 바인딩돼 컨테이너 안의 테스트가 접속하지 못했다. 게이트를 들이기 전에 미리 잡았다.</span></div></div>
+
+  <div class="issue"><div class="i">6</div><div><b>프로덕션에 console 로그와 소스맵 힌트가 새고 있었다</b>
+    <span class="sym">esbuild를 쓰면서 terser 전용 옵션에 기대고, 존재하지 않는 모드를 검사해 "console 제거" 설정이 이중으로 무력화돼 있었다.</span><br>
+    esbuild <code>pure</code>/<code>drop</code>으로 다시 구현하고, <code>.map</code>을 지운 뒤에도 남던 <code>sourceMappingURL</code> 주석은 <code>hidden</code>으로 바꿨다.
+    Vite 8(Rolldown) 전환 때는 <code>dropConsole</code>이 <code>error</code>·<code>warn</code>까지 지우는 것을 확인하고 선별 제거 플러그인을 직접 작성했다.</div></div>
+
+  <div class="issue"><div class="i">7</div><div><b>테스트 워커를 threads로 바꾸자 CI에서만 실패</b>
+    <span class="sym"><code>web-worker</code> 패키지가 <code>workerData</code> 존재만으로 자신을 워커로 오판했다. 원인을 규명하고 격리를 되찾기 위해 forks로 되돌렸다.</span></div></div>
+
+  <div class="tags"><span>Module Federation</span><span>Vite</span><span>esbuild</span><span>Rolldown</span><span>Vitest</span><span>Sentry</span><span>pnpm</span></div>
+</section>
+</div></div>
+        </div>
+        <div class="item" id="case-05">
+          <button class="row" type="button" id="h05" aria-expanded="false" aria-controls="p05"><span class="n">05</span><span class="t"><em>React · TypeScript 개발·운영</em><strong>React Host와 상태 설계 — 이종 번들러, RBAC 개편</strong></span><span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></button>
+          <div class="panel" id="p05" role="region" aria-labelledby="h05"><div class="panel-in">
+<section class="case">
+  <div class="case-head">
+    <div>
+      <div class="case-no">05<span class="jd">React · TypeScript 개발·운영</span></div>
+      <h2>React 화면을 만들기 전에 구조와 계약부터 맞췄다</h2>
+      <p class="thesis">React Host를 기존 Vue 앱과 함께 돌리는 구조를 열고, 권한 화면 개편에서는 코드 전에 설계를 대조해 데이터 손실을 막았다.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num">6<span class="ar">→</span>3</div><div class="lbl">백엔드 협의 항목</div></div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="k">A</span>React Host와 이종 번들러 Module Federation</h3>
+    <ul>
+      <li>팀은 합류 전부터 Webpack 내장 Module Federation으로 Vue Remote를 운영하고 있었다. "Vite를 쓰려면 전체를 옮겨야 한다"는 전제를 <code>@module-federation/vite</code> POC로 반박하고, <strong>React + TypeScript + Vite Host</strong> 초기 개발(라우팅·상태 관리·에러 바운더리)을 주도했다.</li>
+      <li>React Query와 Vue Query가 <strong>Query Client 하나를 공유</strong>하도록 구성해 Vue 화면이 React가 불러온 API 캐시를 그대로 참조한다. 프레임워크 생명주기 차이로 생긴 구독 누수는 cleanup 로직 분리로 해결했다.</li>
+      <li>타 팀 소유 Remote 1종(Contrabass)을 MF 2.0(<code>@module-federation/enhanced</code>)으로 전환하고, Host의 remote 로딩을 <code>mf-manifest.json</code> 기반으로 옮겼다(remoteEntry는 폴백 유지). 2025년 3월 이후 고객사 프로덕션에서 가동 중이고, 이 경로로 Remote 2종이 각 팀 손으로 Vite에 이전했다. 개발 서버 HMR은 10초대에서 1초 미만이 됐다.</li>
+    </ul>
+  </div>
+
+  <div class="sub">
+    <h3><span class="k">B</span>접근 제어(RBAC) 화면 개편 — 설계 선행으로 무음 데이터 손실 차단</h3>
+    <dl class="pa">
+      <div><dt>대조</dt><dd>코드 작성 전 기존 구현 전량 분석과 기획 대조로 요구사항의 <span class="m">논리 모순 4건</span>을 구현 전에 해소했다.</dd></div>
+      <div><dt>차단</dt><dd>전체 덮어쓰기 저장 계약이 다중 사용자 선택 화면에서 다른 사용자의 권한을 지우는 <span class="m">구조적 경로 3종</span>을 설계 리뷰에서 찾았다.
+        저장 시맨틱을 분리하고, 화면에 못 보여 주는 항목은 따로 보관했다가 페이로드에 그대로 되돌리는 pass-through 구조로 막아 백엔드 협의 항목을 <span class="m">6건 → 3건</span>으로 줄였다.</dd></div>
+      <div><dt>설계</dt><dd>"역할 하드코딩 제거"와 "특정 역할만 노출"의 충돌은 역할이 스스로 신고하는 자원 타입으로 옵션을 유도해 둘 다 만족시켰다.
+        미확정 백엔드 계약은 어댑터 모듈 하나로 격리해 확정 시 화면·테스트 영향 없이 바꿀 수 있게 했다. 요청자 권한에 따라 응답 구조가 달라지는 API에 맞춰 노드 판정을 트리 위치에서 식별자 기반으로 바꿔, 특정 권한에서만 드러나는 잠재 결함 3건을 미리 고쳤다.</dd></div>
+    </dl>
+  </div>
+
+  <div class="sub box">
+    <h3><span class="k">C</span>제품 화면</h3>
+    <p style="margin:0">플랫폼 작업과 병행해 WebSocket 실시간 모니터링, SSE 서버 이벤트 스트리밍, eCharts 대시보드 등 제품 화면을 직접 개발한다. 화면 간 상태는 TanStack Query 캐시 무효화 전략으로 동기화한다.</p>
+  </div>
+  <div class="tags"><span>React 18</span><span>TypeScript</span><span>Vite</span><span>TanStack Query</span><span>Zustand</span><span>Module Federation</span><span>WebSocket</span><span>SSE</span></div>
+</section>
+</div></div>
+        </div>
+        <div class="item" id="case-06">
+          <button class="row" type="button" id="h06" aria-expanded="false" aria-controls="p06"><span class="n">06</span><span class="t"><em>모바일 웹 UI 인터랙션</em><strong>SOME — 제스처·무한 스크롤·PWA (SSAFY 팀 프로젝트)</strong></span><span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></button>
+          <div class="panel" id="p06" role="region" aria-labelledby="h06"><div class="panel-in">
+<section class="case">
+  <div class="case-head">
+    <div>
+      <div class="case-no">06<span class="jd">모바일 웹 UI 인터랙션</span></div>
+      <h2>SOME — 모바일 중심 공유 앨범 웹앱</h2>
+      <p class="thesis">SSAFY 팀 프로젝트(2023.04 – 2023.05) · 팀 7명(FE 3 / BE 3 / DevOps 1) · Frontend Developer</p>
+    </div>
+  </div>
+  <dl class="pa">
+    <div><dt>화면</dt><dd>인스타그램 스토리 형식의 인터랙티브 화면 — 스와이프·터치 제스처 내비게이션, 자동 재생과 진행 표시 애니메이션.</dd></div>
+    <div><dt>목록</dt><dd>무한 스크롤 기반 사진 조회, 업로더·카테고리별 필터링.</dd></div>
+    <div><dt>모바일</dt><dd>PWA — Service Worker 오프라인 지원, 홈 화면 추가, 이미지 lazy loading.</dd></div>
+  </dl>
+  <div class="tags"><span>Next.js</span><span>TypeScript</span><span>Redux</span><span>TanStack Query</span><span>Tailwind CSS</span><span>PWA</span></div>
+</section>
+</div></div>
+        </div>
+        <div class="item" id="case-07">
+          <button class="row" type="button" id="h07" aria-expanded="false" aria-controls="p07"><span class="n">07</span><span class="t"><em>AI 코딩 도구 · 팀 인프라</em><strong>AI 개발 도구·인프라</strong></span><span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></button>
+          <div class="panel" id="p07" role="region" aria-labelledby="h07"><div class="panel-in">
+  <div class="case flow">
+    <div class="case-head">
+      <div>
+        <div class="case-no">07<span class="jd">AI 코딩 도구 · 팀 인프라</span></div>
+        <h2>AI 도구를 쓰는 것과, 팀이 쓸 수 있게 만드는 것</h2>
+        <p class="thesis">Claude Code·Codex를 일상 개발에 쓰고, 팀 공용 서버에 AI 게이트웨이와 로컬 LLM을 구축·운영했다.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="num">2.5×</div><div class="lbl">MoE 채택 처리량</div></div>
+      </div>
+    </div>
+    <ul>
+      <li><strong>실행 전 감사</strong> — 계획서는 64GB 전량 활용을 전제했지만 실측 가용 메모리는 <span class="m">237MB</span>였다(팀 CI 서비스가 이미 점유). 계획대로였다면 팀 CI 서버가 스왑으로 밀려났을 용량 전제의 오류를 실행 전에 막았다.</li>
+      <li><strong>모델 선택도 측정으로</strong> — 메모리 대역폭 기준 계산으로 dense → MoE 전환을 판단하고, 실측에서 MoE 모델이 <span class="m">63.8 tok/s</span>로 dense 14B(25.3 tok/s)의 2.5배, 스왑 증가 0임을 확인해 채택했다.</li>
+      <li><strong>보안</strong> — 관리자 계정이 기본 비밀번호로 사내망에 열려 있던 것을 실제 로그인으로 실증하고, 외부 자격증명을 연결하기 전에 교체와 loopback + VPN 한정 노출로 바꿨다.</li>
+      <li><strong>결과</strong> — 가용 메모리 400MB → <span class="m">13.5GB</span> 확보, 팀 CI 컨테이너 10개 무중단 유지.</li>
+    </ul>
+    <div class="tags"><span>Claude Code</span><span>Codex</span><span>LLM Gateway</span><span>Ollama</span><span>MoE</span></div>
+  </div>
+
+  <div class="sub" style="margin-top:26px">
+    <p class="label">공개 산출물</p>
+    <div class="links">
+      <div><span>upstream PR</span><a href="https://github.com/module-federation/vite/pull/1014">github.com/module-federation/vite/pull/1014</a></div>
+      <div><span>최소 재현 저장소</span><a href="https://github.com/oth54477/mf-vite-eager-shared-repro">github.com/oth54477/mf-vite-eager-shared-repro</a></div>
+      <div><span>기술 글</span><a href="https://www.th-oh.site/posts/mf-vite-eager-shared.html">www.th-oh.site/posts/mf-vite-eager-shared.html</a></div>
+      <div><span>웹 포트폴리오</span><a href="https://www.th-oh.site">www.th-oh.site</a></div>
+      <div><span>GitHub</span><a href="https://github.com/oth54477">github.com/oth54477</a></div>
+    </div>
+  </div>
+</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="contact" aria-labelledby="contact-h">
+    <div class="wrap">
+      <h2 id="contact-h">연락</h2>
+      <p>메일이 가장 빠릅니다. 공개 저장소와 upstream PR은 GitHub에 있습니다.</p>
+      <div class="cta">
+        <span class="mailrow"><a class="pill lg" href="mailto:oth5447@naver.com">oth5447@naver.com</a><button class="copy" type="button" data-copy="oth5447@naver.com" aria-label="이메일 주소 복사"><span class="idle">복사</span><span class="done" aria-hidden="true">복사됨</span></button></span><span class="sr-only" role="status" id="copy-status"></span>
+        <a class="textlink" href="https://github.com/oth54477">github.com/oth54477 <span class="chev" aria-hidden="true">›</span></a>
+      </div>
+      <div class="foot">
+        <span>오태훈 · Frontend Engineer · 2026.12 기준</span>
+        <nav aria-label="바닥 링크">
+          <a href="/portfolio.pdf" download>포트폴리오 PDF</a>
+          <a href="https://github.com/module-federation/vite/pull/1014">upstream PR #1014</a>
+          <a href="https://www.th-oh.site/posts/mf-vite-eager-shared.html">기술 글</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+</main>
+
 <script>
-  window.addEventListener('beforeprint', function () {
-    document.querySelectorAll('details.deep').forEach(function (d) {
-      d.dataset.wasOpen = d.open ? '1' : '';
-      d.open = true;
-    });
-    // 카운트업 도중 인쇄되면 중간값이 종이에 남는다 — 최종값으로 스냅
-    document.querySelectorAll('[data-count]').forEach(function (el) {
-      el.textContent = String(parseInt(el.getAttribute('data-count'), 10));
-    });
-  });
-  window.addEventListener('afterprint', function () {
-    document.querySelectorAll('details.deep').forEach(function (d) {
-      d.open = d.dataset.wasOpen === '1';
-    });
-  });
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Host <-> Remote 런타임 연결을 3D로 그린 히어로 배경.
-  // Three.js를 쓰지 않는다: 필요한 건 원근 투영 하나뿐이고, 150KB를 LCP에 얹을 이유가 없다.
-  (function () {
-    var canvas = document.getElementById('federation-field');
-    var header = canvas && canvas.parentElement;
-    if (!canvas || !header) return;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return;
+  // 내비게이션 가장자리: 콘텐츠가 밑으로 들어갈 때만
+  var nav = document.getElementById('nav');
+  var onScroll = function () { nav.classList.toggle('edge', window.scrollY > 8); };
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
 
-    var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // 재현 가능한 배치를 위한 고정 시드 난수
-    var seed = 20260903;
-    function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-
-    // 좌: Host 하나. 우: Remote 셋. 경계면(x=0)을 사이에 둔다.
-    var CLUSTERS = [
-      { cx: -1.15, cy: 0.00, cz: 0.00, n: 10, r: 0.44, host: true },
-      { cx:  1.02, cy: 0.58, cz: 0.80, n: 6,  r: 0.34 },
-      { cx:  1.10, cy: -0.12, cz: -0.78, n: 6, r: 0.32 },
-      { cx:  0.98, cy: -0.78, cz: 0.18, n: 6, r: 0.30 }
-    ];
-
-    var nodes = [];
-    CLUSTERS.forEach(function (c, ci) {
-      for (var i = 0; i < c.n; i++) {
-        nodes.push({
-          x: c.cx + (rnd() - 0.5) * c.r * 2,
-          y: c.cy + (rnd() - 0.5) * c.r * 2,
-          z: c.cz + (rnd() - 0.5) * c.r * 2.0,
-          cluster: ci,
-          host: !!c.host,
-          phase: rnd() * Math.PI * 2
-        });
-      }
-    });
-
-    // 연결: 같은 클러스터 안은 근접 노드끼리, 경계를 넘는 것은 Host 대표 노드에서만
-    var links = [];
-    for (var a = 0; a < nodes.length; a++) {
-      for (var b = a + 1; b < nodes.length; b++) {
-        var na = nodes[a], nb = nodes[b];
-        if (na.cluster !== nb.cluster) continue;
-        var d = Math.hypot(na.x - nb.x, na.y - nb.y, na.z - nb.z);
-        if (d < 0.62) links.push({ a: a, b: b, cross: false });
-      }
+  /* ── 사례 펼침 ──
+     button[aria-expanded] + region. Enter/Space 는 button 기본 동작.
+     마우스·터치 클릭은 전환, 키보드(click.detail===0)·해시 이동은 즉시 — 반복 조작에 애니메이션을 걸지 않는다. */
+  var items = Array.prototype.slice.call(document.querySelectorAll('.item'));
+  function setOpen(item, open, animate) {
+    var btn = item.querySelector('.row');
+    if (!animate) {
+      item.classList.add('instant');
+      requestAnimationFrame(function () { requestAnimationFrame(function () { item.classList.remove('instant'); }); });
     }
-    // 경계에 가장 가까운 Host 노드 하나가 진입점이다.
-    // 여러 노드에서 뻗으면 구조가 아니라 사선 다발로 보인다.
-    var gateway = -1;
-    nodes.forEach(function (n, i) {
-      if (n.host && (gateway < 0 || n.x > nodes[gateway].x)) gateway = i;
-    });
-    nodes[gateway].gateway = true;
-    [1, 2, 3].forEach(function (ci) {
-      var target = -1;
-      nodes.forEach(function (n, i) {
-        if (n.cluster === ci && (target < 0 || n.x < nodes[target].x)) target = i;
-      });
-      links.push({ a: gateway, b: target, cross: true });
-    });
-
-    var subEl = header.querySelector('.hero-sub');
-    var w = 0, h = 0, dpr = 1, bandY = 0, band = 0, yScale = 0.115;
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = header.clientWidth; h = header.clientHeight;
-      // 텍스트가 끝나는 지점 아래로만 그린다. h 비율에 고정하면
-      // 제목 길이나 폰트 크기가 바뀔 때마다 본문 위로 올라탄다
-      // offsetTop을 쓴다. getBoundingClientRect는 .rv 진입 애니메이션의
-      // translateY가 반영된 값이라, 애니메이션 전에는 띠가 없다고 오판한다
-      var textBottom = subEl ? subEl.offsetTop + subEl.offsetHeight : h * 0.62;
-      band = h - textBottom;
-      bandY = textBottom + Math.min(band * 0.5, 66);
-      // 띠가 얕아지면 필드도 같이 납작해진다. 고정 배율이면 경계에서 본문을 문다
-      yScale = 0.115 * Math.min(1, band / 130);
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    // 포인터: 앰비언트 광원과 3D 회전이 같은 값을 공유한다
-    var pxTarget = 0.24, pyTarget = 0.14, px = 0.24, py = 0.14, pointerSeen = false;
-    function onPointer(e) {
-      var r = header.getBoundingClientRect();
-      pxTarget = Math.min(Math.max((e.clientX - r.left) / Math.max(r.width, 1), -0.4), 1.4);
-      pyTarget = Math.min(Math.max((e.clientY - r.top) / Math.max(r.height, 1), -0.4), 1.4);
-      pointerSeen = true;
-    }
-    if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      window.addEventListener('pointermove', onPointer, { passive: true });
-    }
-
-    var FOV = 3.4, DEPTH = 3.9;
-    function project(n, yaw, pitch) {
-      var x = n.x * Math.cos(yaw) - n.z * Math.sin(yaw);
-      var z = n.x * Math.sin(yaw) + n.z * Math.cos(yaw);
-      var y = n.y * Math.cos(pitch) - z * Math.sin(pitch);
-      z = n.y * Math.sin(pitch) + z * Math.cos(pitch);
-      var k = FOV / (FOV + z + DEPTH);
-      var unit = Math.min(w, 1180);
-      // 가로로 넓게 / 세로로 얕게. 경계면을 사이에 둔 좌우 구조가
-      // 히어로 텍스트 아래 빈 띠 안에서 통째로 읽혀야 의미가 전달된다
-      return { sx: w * 0.5 + x * k * unit * 0.40, sy: bandY + y * k * unit * yScale, k: k, z: z };
-    }
-
-    var t0 = performance.now();
-    function frame(now) {
-      var t = (now - t0) / 1000;
-      px += (pxTarget - px) * 0.055;
-      py += (pyTarget - py) * 0.055;
-      document.body.style.setProperty('--mx', (px * 100).toFixed(2) + '%');
-      document.body.style.setProperty('--my', (py * 100).toFixed(2) + '%');
-
-      // 포인터가 없으면 아주 느린 자동 회전으로만 살아 있는다
-      var yaw = (px - 0.5) * 0.95 + (pointerSeen ? 0 : Math.sin(t * 0.085) * 0.3);
-      var pitch = (py - 0.5) * 0.90 + (pointerSeen ? 0 : Math.sin(t * 0.062) * 0.16);
-
-      ctx.clearRect(0, 0, w, h);
-      if (band < 100) return;   // 띠가 얕으면 본문을 가로지른다. 그리지 않는다
-      var p = nodes.map(function (n) { return project(n, yaw, pitch); });
-      pProj = p;
-
-      // 경계면: x=0 평면을 세로 점선 몇 줄로만 암시한다
-      ctx.setLineDash([3, 7]);
-      ctx.lineWidth = 1;
-      for (var g = -2; g <= 2; g++) {
-        var top = project({ x: 0, y: -0.62, z: g * 0.52 }, yaw, pitch);
-        var bot = project({ x: 0, y: 0.62, z: g * 0.52 }, yaw, pitch);
-        ctx.strokeStyle = 'rgba(240, 167, 66, ' + (0.30 * top.k).toFixed(3) + ')';
-        ctx.beginPath(); ctx.moveTo(top.sx, top.sy); ctx.lineTo(bot.sx, bot.sy); ctx.stroke();
-      }
-      ctx.setLineDash([]);
-
-      links.forEach(function (l) {
-        var pa = p[l.a], pb = p[l.b];
-        var k = (pa.k + pb.k) / 2;
-        if (l.cross) {
-          // 경계를 넘는 연결에는 신호가 흐른다
-          var flow = (t * 0.34 + l.a * 0.17) % 1;
-          ctx.strokeStyle = 'rgba(240, 167, 66, ' + (0.52 * k).toFixed(3) + ')';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy); ctx.stroke();
-          var fx = pa.sx + (pb.sx - pa.sx) * flow, fy = pa.sy + (pb.sy - pa.sy) * flow;
-          ctx.fillStyle = 'rgba(240, 167, 66, ' + (0.78 * k).toFixed(3) + ')';
-          ctx.beginPath(); ctx.arc(fx, fy, 2.1 * k, 0, Math.PI * 2); ctx.fill();
-        } else {
-          ctx.strokeStyle = 'rgba(151, 161, 173, ' + (0.24 * k).toFixed(3) + ')';
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy); ctx.stroke();
-        }
-      });
-
-      var order = p.map(function (pt, i) { return i; }).sort(function (i, j) { return p[j].z - p[i].z; });
-      order.forEach(function (i) {
-        var pt = p[i], n = nodes[i];
-        var pulse = 0.86 + Math.sin(t * 0.8 + n.phase) * 0.14;
-        var r = (n.gateway ? 4.6 : n.host ? 3.4 : 2.2) * pt.k * pulse;
-        ctx.fillStyle = n.host
-          ? 'rgba(240, 167, 66, ' + (0.95 * pt.k).toFixed(3) + ')'
-          : 'rgba(201, 210, 221, ' + (0.70 * pt.k).toFixed(3) + ')';
-        ctx.beginPath(); ctx.arc(pt.sx, pt.sy, Math.max(r, 1.1), 0, Math.PI * 2); ctx.fill();
-      });
-
-      // 라벨. 색과 배치만으로는 "Host 하나 : Remote 셋"이 읽히지 않는다.
-      // 좁은 폭에서는 필드 자체가 눌리므로 생략한다.
-      if (w >= 640 && bandY + 48 <= h - 6) {
-        ctx.font = '600 10px "Space Grotesk", ui-sans-serif, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'alphabetic';
-        drawLabel('H O S T', centerX(true), 'rgba(240, 167, 66, 0.62)');
-        drawLabel('R E M O T E S', centerX(false), 'rgba(151, 161, 173, 0.52)');
-      }
-    }
-
-    // 한쪽(Host/Remote) 노드들의 투영 중심과 아래 끝을 구한다
-    var pProj = null;
-    function centerX(host) {
-      var sx = 0, n = 0;
-      for (var i = 0; i < pProj.length; i++) {
-        if (nodes[i].host !== host) continue;
-        sx += pProj[i].sx; n++;
-      }
-      return sx / Math.max(n, 1);
-    }
-    function drawLabel(text, x, color) {
-      ctx.fillStyle = color;
-      ctx.fillText(text, x, bandY + 48);   // 좌우 같은 baseline이라야 대칭 구조로 읽힌다
-    }
-
-    var rafId = null, visible = true;
-    function loop(now) { frame(now); rafId = requestAnimationFrame(loop); }
-    function start() { if (rafId === null) rafId = requestAnimationFrame(loop); }
-    function stop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
-
-    resize();
-    if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(function () { resize(); if (!visible || reduced) frame(performance.now()); }).observe(header);
-    } else {
-      window.addEventListener('resize', function () { resize(); if (reduced) frame(performance.now()); });
-    }
-
-    if (reduced) {
-      frame(performance.now());   // 정지 화면 한 장만 그린다
-    } else {
-      // 히어로가 화면에서 벗어나면 프레임 낭비를 멈춘다
-      if (typeof IntersectionObserver !== 'undefined') {
-        new IntersectionObserver(function (entries) {
-          visible = entries[0].isIntersecting;
-          if (visible) start(); else stop();
-        }, { rootMargin: '80px' }).observe(canvas);
-      } else {
-        start();
-      }
-    }
-  })();
-
-  // 주변광 하이라이트: 스크럽이 아닌 단순 가시성 상태라 네이티브 관찰자로 충분하다.
-  // details 토글로 문서 높이가 바뀌어도 자동 대응한다.
-  if ('IntersectionObserver' in window) {
-    var glowIO = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        en.target.classList.toggle('in-view', en.isIntersecting);
-      });
-    }, { rootMargin: '-12% 0px -12% 0px' });
-    document.querySelectorAll('details.deep').forEach(function (d) { glowIO.observe(d); });
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) item.setAttribute('data-open', ''); else item.removeAttribute('data-open');
   }
-
-  // 진입 리빌 · 카운트업. GSAP을 걷어내고 IntersectionObserver + CSS 전환으로 처리한다.
-  // ScrollTrigger를 쓰던 두 곳 모두 scrub이 아니라 "트리거가 뷰포트 X%에 닿으면 한 번"이라
-  // rootMargin으로 같은 경계를 만들 수 있다.
-  (function () {
-    var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var fmt = function (n) { return n.toLocaleString('ko-KR'); };
-    var counters = document.querySelectorAll('[data-count]');
-
-    function settle() {
-      document.querySelectorAll('.rv').forEach(function (el) {
-        el.style.opacity = 1; el.style.transform = 'none';
-      });
-      counters.forEach(function (el) {
-        el.textContent = fmt(parseInt(el.getAttribute('data-count'), 10));
-      });
-    }
-    if (reduced || !('IntersectionObserver' in window)) { settle(); return; }
-
-    var heroH1 = document.querySelector('h1');
-    if (heroH1) {
-      heroH1.classList.add('amber-pending');
-      setTimeout(function () { heroH1.classList.remove('amber-pending'); }, 900);
-    }
-
-    function reveal(els, dur, stagger) {
-      els.forEach(function (el, i) {
-        el.style.setProperty('--rv-dur', dur + 's');
-        el.style.setProperty('--rv-delay', (i * stagger) + 's');
-        el.classList.add('rv-in');
-      });
-    }
-    var list = function (root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
-
-    // 헤더는 스크롤과 무관하게 즉시. 초기 상태가 한 번 그려진 뒤라야 전환이 걸린다
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () { reveal(list(document, 'header .rv'), 0.7, 0.12); });
+  items.forEach(function (item) {
+    var btn = item.querySelector('.row');
+    btn.addEventListener('click', function (e) {
+      setOpen(item, btn.getAttribute('aria-expanded') !== 'true', e.detail !== 0);
     });
+  });
+  // 지표의 「사례 0N 보기」·해시: 대상 사례를 즉시 펼친 뒤 스크롤
+  function openFromHash() {
+    var el = location.hash && document.getElementById(location.hash.slice(1));
+    if (el && el.classList.contains('item') && !el.hasAttribute('data-open')) setOpen(el, true, false);
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#case-"]');
+    if (!a) return;
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (el && !el.hasAttribute('data-open')) setOpen(el, true, false);
+  });
+  window.addEventListener('hashchange', openFromHash);
+  openFromHash();
 
-    // start:'top 78%' == 뷰포트 하단을 22% 깎은 경계
-    var blockIO = new IntersectionObserver(function (entries, obs) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        reveal(list(en.target, '.rv'), 0.6, 0.08);
-        obs.unobserve(en.target);
-      });
-    }, { rootMargin: '0px 0px -22% 0px' });
-    document.querySelectorAll('section.case, footer').forEach(function (b) { blockIO.observe(b); });
+  /* ── 이메일 복사 ── */
+  var status = document.getElementById('copy-status');
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    var timer;
+    btn.addEventListener('click', function () {
+      var done = function () {
+        btn.setAttribute('data-copied', '');
+        status.textContent = '이메일 주소를 복사했습니다';
+        clearTimeout(timer);
+        timer = setTimeout(function () { btn.removeAttribute('data-copied'); status.textContent = ''; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(done, done);
+      else done();
+    });
+  });
 
-    // start:'top 85%' == 하단 15% 깎기. 이징은 GSAP power1.out == easeOutQuad
-    function countUp(el) {
-      var end = parseInt(el.getAttribute('data-count'), 10), t0 = null, D = 1100;
-      if (matchMedia('print').matches) { el.textContent = fmt(end); return; }
-      function step(now) {
-        if (t0 === null) t0 = now;
-        var t = Math.min((now - t0) / D, 1);
-        el.textContent = fmt(Math.round(end * (1 - (1 - t) * (1 - t))));
-        if (t < 1) requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
+  // 이하 모션 전용: 모션 축소 설정이면 HTML 의 최종값을 그대로 둔다
+  if (reduce.matches) return;
+  if (!('IntersectionObserver' in window)) return;
+  var vh = window.innerHeight;
+
+  /* ── 지표 롤링: 전값의 같은 자리 숫자에서 시작해 아래로(감소 방향) 굴러 최종값에 멈춘다.
+     같은 숫자면 한 바퀴. 띠는 자리마다 70ms 엇갈림, 900ms ease-out — 한 번만 보는 설명용 장면이라 UI 상한보다 길다. */
+  function strip(from, to) {
+    var seq = [from], d = from;
+    do { d = (d + 9) % 10; seq.push(d); } while (d !== to);
+    return seq;
+  }
+  var odos = [];
+  document.querySelectorAll('.figure .num[data-from]').forEach(function (num) {
+    var to = num.textContent.trim(), from = num.getAttribute('data-from');
+    if (num.getBoundingClientRect().top < vh) return; // 처음부터 보이는 것은 그대로
+    var odo = document.createElement('span');
+    odo.className = 'odo';
+    odo.setAttribute('aria-hidden', 'true');
+    var n = to.length;
+    for (var i = 0; i < n; i++) {
+      var t = +to[i];
+      var fi = from.length - n + i;
+      var f = fi >= 0 ? +from[fi] : 0;
+      var seq = strip(f, t);
+      var col = document.createElement('span'); col.className = 'col';
+      var ghost = document.createElement('span'); ghost.className = 'ghost'; ghost.textContent = to[i];
+      var clip = document.createElement('span'); clip.className = 'clip';
+      var st = document.createElement('span'); st.className = 'strip';
+      seq.forEach(function (d) { var s = document.createElement('span'); s.textContent = d; st.appendChild(s); });
+      st.style.setProperty('--from', '0em');
+      st.style.setProperty('--to', -(seq.length - 1) + 'em');
+      st.style.setProperty('--k', n - 1 - i); // 일의 자리부터
+      clip.appendChild(st); col.appendChild(ghost); col.appendChild(clip); odo.appendChild(col);
     }
-    var countIO = new IntersectionObserver(function (entries, obs) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        countUp(en.target); obs.unobserve(en.target);
-      });
-    }, { rootMargin: '0px 0px -15% 0px' });
-    counters.forEach(function (el) { countIO.observe(el); });
-  })();
+    var sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = to;
+    num.textContent = ''; num.appendChild(sr); num.appendChild(odo);
+    odos.push(odo);
+  });
+  var oio = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add('go'); oio.unobserve(e.target); }
+    });
+  }, { rootMargin: '0px 0px -25% 0px' });
+  odos.forEach(function (o) { oio.observe(o); });
+
+  // 절제된 등장: 첫 화면 밖 요소에만
+  var targets = document.querySelectorAll('.section-head, .chapter > *, .group, .contact .wrap > *');
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  targets.forEach(function (el) {
+    if (el.getBoundingClientRect().top < vh) return;
+    var sib = el.parentElement && el.parentElement.classList.contains('chapter')
+      ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+    el.style.setProperty('--d', (sib * 0.05) + 's');
+    el.classList.add('rv');
+    io.observe(el);
+  });
+})();
 </script>
-
-
 </body>
 </html>
