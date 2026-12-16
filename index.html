@@ -385,16 +385,16 @@
   @media print {
   @page {
     size: A4; margin: 15mm 15mm 17mm;
-    @bottom-left { content: "오태훈 · Frontend Engineer · Portfolio"; font-family: "Noto Sans KR", sans-serif; font-size: 7.2pt; color: #736f66; }
-    @bottom-right { content: counter(page) " / " counter(pages); font-family: "Space Grotesk", "Noto Sans KR", monospace; font-size: 7.2pt; color: #736f66; }
+    @bottom-left { content: "오태훈 · Frontend Engineer · Portfolio"; font-family: "Pretendard Variable", Pretendard, sans-serif; font-size: 7.2pt; color: #86868b; }
+    @bottom-right { content: counter(page) " / " counter(pages); font-family: "Pretendard Variable", Pretendard, monospace; font-size: 7.2pt; color: #86868b; }
   }
   @page :first { @bottom-left { content: none; } }
   :root {
-    --text: #1c1a16; --muted: #55524b; --faint: #736f66;
-    --line: #dcd7cc; --surface: #f6f4ef;
-    --accent: #a15c00; --accent-dim: rgba(161, 92, 0, 0.09);
-    --mono: "Space Grotesk", "Noto Sans KR", ui-monospace, monospace;
-    --body: "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", sans-serif;
+    --text: #1d1d1f; --muted: #6e6e73; --faint: #86868b;
+    --line: #d2d2d7; --surface: #f5f5f7;
+    --accent: #0071e3; --accent-dim: rgba(0,113,227,0.09);
+    --mono: "Pretendard Variable", Pretendard, ui-monospace, monospace;
+    --body: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
   }
   * { box-sizing: border-box; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -404,7 +404,7 @@
   li { margin-bottom: 4px; }
   li::marker { color: var(--accent); }
   strong { font-weight: 700; }
-  code { font-family: ui-monospace, "SF Mono", Menlo, "Noto Sans KR", monospace; font-size: 0.86em; background: var(--surface); padding: 0 3px; border-radius: 2px; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, "Pretendard Variable", Pretendard, monospace; font-size: 0.86em; background: var(--surface); padding: 0 3px; border-radius: 2px; }
   .m { font-family: var(--mono); font-weight: 700; color: var(--accent); }
   .q { display: block; margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--accent); color: var(--muted); font-size: 9pt; }
 
@@ -491,6 +491,13 @@
   .links div:first-child { border-top: none; }
   .links span { color: var(--faint); font-family: var(--body); font-size: 8.2pt; }
   a { color: inherit; text-decoration: none; }
+  /* ── 사이트 톤 맞춤(색·폰트·톤만): 좁은 자간, 연한 구분선, 회색 알약 태그 ── */
+  h1 { letter-spacing: -0.035em; font-weight: 700; }
+  h2 { letter-spacing: -0.03em; }
+  .label, .case-no { letter-spacing: 0.04em; text-transform: none; }
+  .case-head { border-bottom: 1px solid var(--line); }
+  .stat .num { letter-spacing: -0.03em; }
+  .tags span { background: var(--surface); border: 0; border-radius: 999px; padding: 1px 9px; font-family: var(--body); }
 
   /* 화면 전용 영역은 인쇄에서 뺀다 → 인쇄 결과 = A4 마스터 */
   #nav, main > .hero, #metrics, #contact, .cases .section-head, .item > .row { display: none !important; }
@@ -721,13 +728,13 @@
         <rect x="10" y="80" width="120" height="40" rx="3" fill="none" stroke="currentColor"/><text x="70" y="105" text-anchor="middle">Remote B 파드</text>
         <rect x="140" y="80" width="120" height="40" rx="3" fill="none" stroke="currentColor"/><text x="200" y="105" text-anchor="middle">Remote C 파드</text>
       </g>
-      <text x="10" y="142" font-size="9.5" fill="#55524b">상주 파드 4 · 공통 컴포넌트 4중 중복</text>
-      <text x="10" y="157" font-size="9.5" fill="#55524b">월 2~3건 런타임 통합 장애</text>
-      <path d="M290 75 L340 75" stroke="#a15c00" stroke-width="2" marker-end="url(#a2)"/>
-      <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a15c00"/></marker></defs>
+      <text x="10" y="142" font-size="9.5" fill="#6e6e73">상주 파드 4 · 공통 컴포넌트 4중 중복</text>
+      <text x="10" y="157" font-size="9.5" fill="#6e6e73">월 2~3건 런타임 통합 장애</text>
+      <path d="M290 75 L340 75" stroke="#0071e3" stroke-width="2" marker-end="url(#a2)"/>
+      <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0071e3"/></marker></defs>
       <text x="370" y="16" font-size="11" font-weight="700" fill="currentColor">After — 모노레포 통합 빌드</text>
-      <rect x="370" y="28" width="320" height="104" rx="4" fill="rgba(161,92,0,0.07)" stroke="#a15c00"/>
-      <text x="382" y="45" font-size="9.5" fill="#a15c00" font-weight="700">단일 nginx 이미지 · 파드 1</text>
+      <rect x="370" y="28" width="320" height="104" rx="4" fill="rgba(0,113,227,0.07)" stroke="#0071e3"/>
+      <text x="382" y="45" font-size="9.5" fill="#0071e3" font-weight="700">단일 nginx 이미지 · 파드 1</text>
       <g font-size="10" fill="currentColor">
         <rect x="382" y="56" width="68" height="30" rx="3" fill="#fff" stroke="currentColor"/><text x="416" y="75" text-anchor="middle">Host</text>
         <rect x="458" y="56" width="68" height="30" rx="3" fill="#fff" stroke="currentColor"/><text x="492" y="75" text-anchor="middle">Remote A</text>
@@ -736,8 +743,8 @@
       </g>
       <line x1="416" y1="96" x2="644" y2="96" stroke="currentColor" stroke-dasharray="3 3"/>
       <text x="530" y="118" text-anchor="middle" font-size="9.5" fill="currentColor">모듈 통합은 그대로 런타임 Module Federation</text>
-      <text x="370" y="150" font-size="9.5" fill="#55524b">각 팀의 저장소·독립 개발 흐름은 유지 · 바뀐 것은 배포 단위</text>
-      <text x="370" y="165" font-size="9.5" fill="#55524b">같은 모노레포 위에서 솔루션 공통 디자인 시스템 개발 중</text>
+      <text x="370" y="150" font-size="9.5" fill="#6e6e73">각 팀의 저장소·독립 개발 흐름은 유지 · 바뀐 것은 배포 단위</text>
+      <text x="370" y="165" font-size="9.5" fill="#6e6e73">같은 모노레포 위에서 솔루션 공통 디자인 시스템 개발 중</text>
     </svg>
     <figcaption>통합 빌드 아키텍처 — 2026년 6~7월 구현, 고객사 환경에 배포·운영 중.</figcaption>
   </figure>
@@ -794,11 +801,11 @@
     <figure>
       <svg viewBox="0 0 700 64" role="img" aria-label="CI 파이프라인 총시간 636초에서 158초로 단축">
         <text x="0" y="17" font-size="10" fill="currentColor">Before</text>
-        <rect x="56" y="6" width="600" height="16" rx="2" fill="#dcd7cc"/>
+        <rect x="56" y="6" width="600" height="16" rx="2" fill="#d2d2d7"/>
         <text x="662" y="18" font-size="10" font-weight="700" fill="currentColor">636초</text>
         <text x="0" y="49" font-size="10" fill="currentColor">After</text>
-        <rect x="56" y="38" width="149" height="16" rx="2" fill="#a15c00"/>
-        <text x="211" y="50" font-size="10" font-weight="700" fill="#a15c00">158초 (4.0배)</text>
+        <rect x="56" y="38" width="149" height="16" rx="2" fill="#0071e3"/>
+        <text x="211" y="50" font-size="10" font-weight="700" fill="#0071e3">158초 (4.0배)</text>
       </svg>
     </figure>
     <div class="tscroll"><table>
